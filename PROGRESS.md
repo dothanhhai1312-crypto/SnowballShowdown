@@ -366,5 +366,16 @@
   - `npm.cmd test`: **30/30 đạt** (`309,1 ms`).
   - `npm.cmd run build`: **dist/ sạch** (`981 ms`, 23 modules — đã tách `botPlayer.js` khỏi bundle production).
   - Đã tạo [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`~226 KB`, `index.html` ở thư mục gốc của file `.zip`, nằm trong `builds/` đã được `.gitignore`).
-- **Việc còn lại:** Chưa commit bản release polish; sẵn sàng tải `builds/frostpaw-roll-itch.zip` lên itch.io / Game Jam.
+- **Xuất bản itch.io & kiểm tra Pylon (Winter GenJam 2026):**
+  - Đã xuất bản công khai tại `https://dothanhhai1312-crypto.itch.io/frostpaw-roll` (`game id = 5734456`, commit nguồn `a8e4349`), gắn **Header Banner `960×240`**, bảng màu đêm đông (`#081122` / `#0f1d36` / `#eef4ff` / `#ffb347`), **Viewport `960×540`** (bật `Fullscreen button`), mô tả HTML sạch đẹp, `AI disclosure = Yes (Code)`, `Genre: Action`, 10 tags.
+  - `@verifier` (`#137`) xác nhận `.git/pylon.json` cấu hình `{ "default_agent": "codex", "recording": { "enabled": true } }`; `private/bin/pylon-windows-amd64/pylon.exe` (`14.417.408 B`) có chữ ký số **`NotSigned`** nên bị Windows Device Guard chặn thực thi.
+  - Thể lệ **Winter GenJam 2026** (hạn `24/12/2026 10:00 PM`, chủ đề `snowball`, giải `$250`): chỉ cần **Pylon** khi xét tiền thưởng (*"To win prize money you must make your commits with pylon"*); form nộp itch.io đã đạt đủ 2 điều kiện (`Free projects only`, `Files for Browser`).
+- **Việc còn lại:** Người dùng hoàn tất xác minh người thật & bấm **`Submit`** tại `https://itch.io/jam/423026/add-game?selected_game_id=5734456` (và liên hệ Discord/gỡ chặn `pylon.exe` nếu muốn xét giải thưởng Pylon).
 
+
+## 2026-12-24 — Kiểm tra Pylon cho Frostpaw Roll từ Antigravity
+
+- Đã xác minh trang Winter GenJam trên Hypolayer có Frostpaw Roll của balbliblu với đúng liên kết Play, Code và Sessions. GitHub main là a8e4349. Mirror còn ở 2c71c9c khi kiểm tra. Trang Sessions chỉ có hai phiên Codex cũ.
+- Tìm thấy đúng workspace trong Antigravity với 1 phiên chính, 11 phiên con. Transcript chính có nhắc c3a1742 và a8e4349. Chỉ mục cục bộ và thư nháp hỗ trợ đã lưu ngoài kho, chưa gửi.
+- check.cmd và pylon.cmd session diff bị Windows chặn (Code Integrity 3077). SHA-256 của tệp thực thi trùng bản Windows amd64 trong ZIP v0.4.9 chính thức đã đối chiếu checksum. Không đổi chính sách Windows hay sửa lịch sử Git/phiên. Chưa đồng bộ phiên Antigravity hoặc xác nhận điều kiện giải.
+- Cần Hypolayer hướng dẫn cách xét hai commit đã dùng Git, cung cấp bản Windows được tin cậy và kiểm tra trạng thái nộp riêng trên itch.io. Không tạo bài Hypolayer trùng.
