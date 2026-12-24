@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Frostpaw Roll — Chuột Lăn Tuyết Giữa Bão Đêm NYC</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1629'/%3E%3Ccircle cx='32' cy='38' r='18' fill='%23e8f4ff' stroke='%2390cdf4' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='18' r='6' fill='%2364748b'/%3E%3Ccircle cx='27' cy='13' r='3.5' fill='%2394a3b8'/%3E%3Ccircle cx='37' cy='13' r='3.5' fill='%2394a3b8'/%3E%3Cpath d='M28 21h8' stroke='%23ef4444' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="./src/styles.css" />
     <script type="importmap">
       {
@@ -31,8 +36,8 @@
           <span class="metric-chip">Đã cuốn <strong id="hud-stuck">0</strong></span>
         </div>
         <div id="pickup-tier-box" class="pickup-tier-box">
-          <span id="hud-tier-current" class="tier-current">Cuốn: Rác phố</span>
-          <span id="hud-tier-next" class="tier-next">Kế tiếp: Đồ phố nhỏ (1.12 m)</span>
+          <span id="hud-tier-current" class="tier-current">Cuốn: Quà &amp; Đồ Noel nhỏ</span>
+          <span id="hud-tier-next" class="tier-next">Kế tiếp: Đồ trang trí phố (1.04 m)</span>
         </div>
         <div class="district-row">
           <span class="district-dot" aria-hidden="true"></span>
@@ -114,24 +119,6 @@
       <!-- Toast khám phá địa danh & Ông già Noel -->
       <div id="discovery-toast" class="hud-panel discovery-toast" hidden></div>
 
-      <!-- Thanh trạng thái chế độ Xem Bot chơi trực tiếp -->
-      <div id="bot-hud" class="hud-panel bot-hud" hidden>
-        <div class="bot-hud-top">
-          <span class="bot-badge">CHẾ ĐỘ BOT</span>
-          <span id="bot-intent" class="bot-intent">Đang gom quà Noel</span>
-        </div>
-        <div class="bot-hud-row">
-          <div class="bot-keys" aria-label="Phím bot đang bấm">
-            <span id="bot-key-w" class="bot-key">W</span>
-            <span id="bot-key-a" class="bot-key">A</span>
-            <span id="bot-key-s" class="bot-key">S</span>
-            <span id="bot-key-d" class="bot-key">D</span>
-            <span id="bot-key-space" class="bot-key bot-key-wide">SPACE</span>
-          </div>
-          <button id="btn-take-control" class="btn-bot-exit" type="button">Tự lái ngay (B)</button>
-        </div>
-      </div>
-
       <!-- Live NYC Open-World Mini-map -->
       <div
         id="minimap-panel"
@@ -169,7 +156,7 @@
           <span id="brace-badge-text">Đang bám trụ</span>
         </div>
         <div id="controls-hint" class="hud-panel controls-hint">
-          WASD: Lăn · Space: Bám trụ · Kéo/Cuộn: Xoay &amp; ngửa camera · B: Bot · V: Zoom bản đồ · Tab: Ẩn bản đồ · R: Chơi lại
+          WASD: Lăn · Space: Bám trụ · Kéo/Cuộn: Xoay &amp; ngửa camera · V: Zoom bản đồ · Tab: Ẩn bản đồ · P/Esc: Tạm dừng · R: Chơi lại
         </div>
       </div>
     </div>
@@ -181,7 +168,7 @@
         <h1 class="game-title">Frostpaw Roll</h1>
         <p class="game-subtitle">Chuột Lăn Tuyết Đêm Noel NYC</p>
         <p class="game-desc">
-          Lăn qua Midtown Manhattan đêm Giáng sinh, khám phá <strong>6 bức tượng biểu tượng</strong> đủ cỡ.<br />
+          Lăn qua Midtown Manhattan đêm Giáng sinh, khám phá <strong>7 bức tượng biểu tượng</strong> đủ cỡ.<br />
           Lớn theo thể tích 3D — tới 12 m và hốt luôn cả Taxi vàng lẫn <strong>xe trượt Ông già Noel</strong>!
         </p>
         <div id="start-best" class="best-pill" hidden>
@@ -189,9 +176,20 @@
         </div>
         <div class="start-actions">
           <button id="btn-start" class="btn-primary" type="button">Bắt đầu lăn</button>
-          <button id="btn-bot-demo" class="btn-secondary" type="button">Xem Bot chơi (B)</button>
         </div>
-        <p class="micro-hint">WASD / Mũi tên · Space bám trụ · B xem Bot · Kéo / Cuộn: Ngửa-cúi camera · Tab bản đồ · R chơi lại</p>
+        <p class="micro-hint">WASD / Mũi tên · Space bám trụ · Kéo / Cuộn: Ngửa-cúi camera · V/Tab bản đồ · P tạm dừng · R chơi lại</p>
+      </div>
+    </div>
+
+    <!-- Màn hình tạm dừng -->
+    <div id="pause-overlay" class="overlay pause-overlay" hidden>
+      <div class="overlay-card pause-card">
+        <div class="eyebrow">Midtown Manhattan</div>
+        <h2 class="gameover-title">Đang tạm dừng</h2>
+        <div class="start-actions">
+          <button id="btn-resume" class="btn-primary" type="button">Tiếp tục (P)</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">Chơi lại (R)</button>
+        </div>
       </div>
     </div>
 
@@ -219,6 +217,10 @@
           <div class="stat-box">
             <span class="stat-label">Vật đã cuốn dính</span>
             <strong id="go-stuck" class="stat-value">0</strong>
+          </div>
+          <div class="stat-box stat-box-wide">
+            <span class="stat-label">Khám phá</span>
+            <strong id="go-discovery" class="stat-value stat-amber">0/8 khu · 0/7 tượng</strong>
           </div>
         </div>
         <button id="btn-restart" class="btn-primary" type="button">Chơi lại (R)</button>

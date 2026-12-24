@@ -1,6 +1,5 @@
 import { CONFIG } from './sim/config.js';
 import { GameSimulation } from './sim/simulation.js';
-import { createBotController } from './sim/botPlayer.js';
 import { SceneManager } from './render/sceneManager.js';
 import { SoundEngine } from './audio.js';
 
@@ -21,7 +20,6 @@ const HINT_FADE_DELAY = 5.0;
 const MINIMAP_SIZE = 184;
 const MINIMAP_RADAR_RADIUS = 95;
 const MINIMAP_UPDATE_INTERVAL = 0.036; // ~27 Hz throttle so Canvas2D never bottlenecks WebGL
-const BOT_AUTO_RESTART_DELAY = 2.4;
 
 const STATUE_DIAMOND_RADII = {
   small: 2.4,
@@ -444,15 +442,6 @@ function initGame() {
     edgeWhisper: document.getElementById('edge-whisper'),
     minimapDistrict: document.getElementById('minimap-district'),
     btnMinimapZoom: document.getElementById('btn-minimap-zoom'),
-    botHud: document.getElementById('bot-hud'),
-    botIntent: document.getElementById('bot-intent'),
-    botKeyW: document.getElementById('bot-key-w'),
-    botKeyA: document.getElementById('bot-key-a'),
-    botKeyS: document.getElementById('bot-key-s'),
-    botKeyD: document.getElementById('bot-key-d'),
-    botKeySpace: document.getElementById('bot-key-space'),
-    btnTakeControl: document.getElementById('btn-take-control'),
-    btnBotDemo: document.getElementById('btn-bot-demo'),
     integrity: document.getElementById('hud-integrity'),
     integrityBar: document.getElementById('integrity-bar'),
     integrityBarFill: document.getElementById('integrity-bar-fill'),
@@ -470,6 +459,9 @@ function initGame() {
     startBest: document.getElementById('start-best'),
     startBestValue: document.getElementById('start-best-value'),
     btnStart: document.getElementById('btn-start'),
+    pauseOverlay: document.getElementById('pause-overlay'),
+    btnResume: document.getElementById('btn-resume'),
+    btnPauseRestart: document.getElementById('btn-pause-restart'),
     gameoverOverlay: document.getElementById('gameover-overlay'),
     gameoverReason: document.getElementById('gameover-reason'),
     newBestPill: document.getElementById('new-best-pill'),
@@ -477,20 +469,18 @@ function initGame() {
     goBestDiameter: document.getElementById('go-best-diameter'),
     goDistance: document.getElementById('go-distance'),
     goStuck: document.getElementById('go-stuck'),
+    goDiscovery: document.getElementById('go-discovery'),
     btnRestart: document.getElementById('btn-restart'),
   };
 
   // Systems
   const sim = new GameSimulation();
-  const botController = createBotController('average');
   const sceneManager = new SceneManager(canvas);
   const soundEngine = new SoundEngine();
   const minimap = createMinimapRenderer(dom.minimapCanvas);
 
   // State
-  let mode = 'title'; // 'title' | 'playing' | 'gameover'
-  let botMode = false;
-  let botRestartTimer = 0;
+  let mode = 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
   let accumulator = 0;
   let lastTimestamp = 0;
   let camYaw = INITIAL_CAM_YAW;
@@ -530,7 +520,6 @@ function initGame() {
     integrityPct: -1,
     integrityClass: '',
     wetnessPct: -1,
-    botIntent: '',
     braceVisible: null,
     braceText: '',
     snowPillMode: '',
@@ -774,7 +763,6 @@ function initGame() {
   function showToast(message, duration = 3.6) {
     if (!dom.discoveryToast) return;
     dom.discoveryToast.textContent = message;
-    dom.discoveryToast.classList.toggle('has-bot-hud', botMode);
     dom.discoveryToast.classList.remove('is-fading');
     dom.discoveryToast.hidden = false;
     toastTimer = duration;
@@ -819,28 +807,9 @@ function initGame() {
     }
   }
 
-  function updateBotHUD(input) {
-    if (!dom.botHud) return;
-    dom.botHud.hidden = !botMode;
-    dom.discoveryToast?.classList.toggle('has-bot-hud', botMode);
-    if (!botMode) return;
-    if (dom.botIntent && input?.intent) {
-      setTextCached(dom.botIntent, 'botIntent', input.intent);
-    }
-    const fwd = input?.forward ?? 0;
-    const right = input?.right ?? 0;
-    const brace = Boolean(input?.brace);
-    dom.botKeyW?.classList.toggle('is-active', fwd > 0.25);
-    dom.botKeyS?.classList.toggle('is-active', fwd < -0.25);
-    dom.botKeyD?.classList.toggle('is-active', right > 0.25);
-    dom.botKeyA?.classList.toggle('is-active', right < -0.25);
-    dom.botKeySpace?.classList.toggle('is-active', brace);
-  }
-
   function enterGameOver(snap) {
     mode = 'gameover';
     clearInputs();
-    botRestartTimer = botMode ? BOT_AUTO_RESTART_DELAY : 0;
 
     const reasonKey = snap.failReason || 'shattered';
     const maxDiameter = snap.ball?.maxDiameter ?? (snap.ball?.maxRadius ?? 0) * 2;
@@ -850,13 +819,28 @@ function initGame() {
       saveBestDiameter(bestDiameter);
     }
 
+    const discoveredCount = Array.isArray(snap.discoveredLandmarks)
+      ? snap.discoveredLandmarks.length
+      : 0;
+    const statuesTotal = Array.isArray(snap.statues) && snap.statues.length ? snap.statues.length : 7;
+    const statuesCount =
+      typeof snap.discoveredStatues === 'number'
+        ? snap.discoveredStatues
+        : Array.isArray(snap.statues)
+          ? snap.statues.filter((s) => s.discovered).length
+          : 0;
+
     dom.gameoverReason.textContent = FAIL_MESSAGES[reasonKey] || FAIL_MESSAGES.shattered;
     dom.goMaxDiameter.textContent = formatDiameter(maxDiameter);
     dom.goBestDiameter.textContent = formatDiameter(bestDiameter);
     dom.goDistance.textContent = `${Math.round(snap.distance ?? 0)} m`;
     dom.goStuck.textContent = String(snap.stuckCount ?? 0);
+    if (dom.goDiscovery) {
+      dom.goDiscovery.textContent = `${discoveredCount}/8 khu · ${statuesCount}/${statuesTotal} tượng`;
+    }
     dom.newBestPill.hidden = !runNewBest;
 
+    if (dom.pauseOverlay) dom.pauseOverlay.hidden = true;
     if (dom.braceBadge) dom.braceBadge.hidden = true;
     cache.braceVisible = false;
     if (dom.snowPackPill) dom.snowPackPill.hidden = true;
@@ -867,15 +851,30 @@ function initGame() {
     dom.gameoverOverlay.hidden = false;
   }
 
+  function togglePause() {
+    if (mode === 'playing') {
+      mode = 'paused';
+      clearInputs();
+      if (dom.pauseOverlay) dom.pauseOverlay.hidden = false;
+    } else if (mode === 'paused') {
+      mode = 'playing';
+      lastTimestamp = 0;
+      if (dom.pauseOverlay) dom.pauseOverlay.hidden = true;
+    }
+  }
+
   function startRun() {
     blurActiveElement();
     soundEngine.unlock();
     if (mode === 'playing') return;
+    if (mode === 'paused') {
+      togglePause();
+      return;
+    }
     if (mode === 'gameover') {
       restartRun();
       return;
     }
-    botRestartTimer = 0;
     mode = 'playing';
     playElapsed = 0;
     hintFaded = false;
@@ -884,11 +883,11 @@ function initGame() {
     manualCamCooldown = 0;
     minimapTimer = MINIMAP_UPDATE_INTERVAL;
     dom.startOverlay.hidden = true;
+    if (dom.pauseOverlay) dom.pauseOverlay.hidden = true;
     dom.gameoverOverlay.hidden = true;
     dom.hud.classList.remove('is-hidden');
     dom.controlsHint.classList.remove('is-faded');
     updateHUD(getSnapshotSafe(), false);
-    updateBotHUD(null);
   }
 
   function restartRun(seed) {
@@ -897,7 +896,6 @@ function initGame() {
     clearInputs();
     const nextSeed = typeof seed === 'number' ? seed : ((Date.now() ^ 0x5f3759df) >>> 0);
     sim.reset(nextSeed);
-    botController.reset();
     sceneManager.reset(sim);
     minimap.rebuild(sim.world?.mapData);
     soundEngine.stop();
@@ -905,7 +903,6 @@ function initGame() {
     camYaw = INITIAL_CAM_YAW;
     camPitch = DEFAULT_CAM_PITCH;
     manualCamCooldown = 0;
-    botRestartTimer = 0;
     accumulator = 0;
     playElapsed = 0;
     hintFaded = false;
@@ -922,33 +919,11 @@ function initGame() {
     if (dom.edgeWhisper) dom.edgeWhisper.hidden = true;
     minimapTimer = MINIMAP_UPDATE_INTERVAL;
     dom.startOverlay.hidden = true;
+    if (dom.pauseOverlay) dom.pauseOverlay.hidden = true;
     dom.gameoverOverlay.hidden = true;
     dom.hud.classList.remove('is-hidden');
     dom.controlsHint.classList.remove('is-faded');
     updateHUD(getSnapshotSafe(), false);
-    updateBotHUD(null);
-  }
-
-  function startBotDemo() {
-    botMode = true;
-    botController.reset();
-    if (mode !== 'playing') {
-      restartRun();
-    } else {
-      updateBotHUD({ intent: 'Đang gom quà Noel', forward: 0, right: 0, brace: false });
-    }
-  }
-
-  function toggleBotMode() {
-    if (botMode) {
-      botMode = false;
-      botRestartTimer = 0;
-      clearInputs();
-      updateBotHUD(null);
-    } else {
-      startBotDemo();
-    }
-    return botMode;
   }
 
   function readInput(dt) {
@@ -1053,8 +1028,10 @@ function initGame() {
         toggleMinimapZoom();
         return;
       }
-      if (code === 'KeyB') {
-        toggleBotMode();
+      if (code === 'KeyP' || code === 'Escape') {
+        if (mode === 'playing' || mode === 'paused') {
+          togglePause();
+        }
         return;
       }
       if (code === 'KeyR') {
@@ -1063,7 +1040,7 @@ function initGame() {
         }
         return;
       }
-      if ((code === 'Enter' || code === 'Space') && mode !== 'playing') {
+      if ((code === 'Enter' || code === 'Space') && (mode === 'title' || mode === 'gameover')) {
         startRun();
         return;
       }
@@ -1148,16 +1125,15 @@ function initGame() {
 
   dom.btnStart.addEventListener('click', () => {
     blurActiveElement();
-    botMode = false;
     startRun();
   });
-  dom.btnBotDemo?.addEventListener('click', () => {
+  dom.btnResume?.addEventListener('click', () => {
     blurActiveElement();
-    startBotDemo();
+    if (mode === 'paused') togglePause();
   });
-  dom.btnTakeControl?.addEventListener('click', () => {
+  dom.btnPauseRestart?.addEventListener('click', () => {
     blurActiveElement();
-    if (botMode) toggleBotMode();
+    restartRun();
   });
   dom.btnRestart.addEventListener('click', () => {
     blurActiveElement();
@@ -1182,27 +1158,27 @@ function initGame() {
   handleResize();
   updateHUD(getSnapshotSafe(), false);
 
-  // Phơi API để kiểm thử tự động & debug
-  window.__GAME__ = {
-    sim,
-    sceneManager,
-    soundEngine,
-    startRun,
-    restartRun,
-    startBotDemo,
-    toggleBotMode,
-    isBotMode: () => botMode,
-    toggleMinimap,
-    toggleMinimapZoom,
-    setMinimapMode,
-    getCameraYaw: () => camYaw,
-    getCameraPitch: () => camPitch,
-    setCameraPitch: (v) => {
-      const n = Number(v);
-      if (Number.isFinite(n)) camPitch = clampPitch(n);
-      return camPitch;
-    },
-  };
+  // Chỉ phơi API kiểm thử khi chạy dev server (bản production itch.io sạch hoàn toàn)
+  if (import.meta.env?.DEV) {
+    window.__GAME__ = {
+      sim,
+      sceneManager,
+      soundEngine,
+      startRun,
+      restartRun,
+      togglePause,
+      toggleMinimap,
+      toggleMinimapZoom,
+      setMinimapMode,
+      getCameraYaw: () => camYaw,
+      getCameraPitch: () => camPitch,
+      setCameraPitch: (v) => {
+        const n = Number(v);
+        if (Number.isFinite(n)) camPitch = clampPitch(n);
+        return camPitch;
+      },
+    };
+  }
 
   function frame(timestamp) {
     if (!lastTimestamp) lastTimestamp = timestamp;
@@ -1222,28 +1198,15 @@ function initGame() {
         dom.controlsHint.classList.add('is-faded');
       }
 
-      let lastBotOut = null;
       accumulator += dt;
       let steps = 0;
       while (accumulator >= FIXED_DT && steps < 5) {
-        let simInput;
-        if (botMode) {
-          lastBotOut = botController.step(sim, camYaw, FIXED_DT);
-          simInput = {
-            forward: lastBotOut.forward,
-            right: lastBotOut.right,
-            cameraYaw: camYaw,
-            brace: lastBotOut.brace,
-          };
-          bracing = lastBotOut.brace;
-        } else {
-          simInput = {
-            forward: manualInput.forward,
-            right: manualInput.right,
-            cameraYaw: manualInput.cameraYaw,
-            brace: manualInput.brace,
-          };
-        }
+        const simInput = {
+          forward: manualInput.forward,
+          right: manualInput.right,
+          cameraYaw: manualInput.cameraYaw,
+          brace: manualInput.brace,
+        };
 
         const events = sim.step(FIXED_DT, simInput);
         if (events && events.length) {
@@ -1260,9 +1223,6 @@ function initGame() {
         }
       }
 
-      if (botMode && lastBotOut) {
-        updateBotHUD(lastBotOut);
-      }
       processToastEvents(frameEvents);
       if (outgrownToastCooldown > 0) outgrownToastCooldown -= dt;
       if (rampToastCooldown > 0) rampToastCooldown -= dt;
@@ -1281,11 +1241,6 @@ function initGame() {
       updateHUD(snap, bracing);
       if (snap.gameOver) {
         enterGameOver(snap);
-      }
-    } else if (mode === 'gameover' && botMode) {
-      botRestartTimer -= dt;
-      if (botRestartTimer <= 0) {
-        restartRun();
       }
     } else if (mode === 'title') {
       if (keys.has('KeyQ')) {

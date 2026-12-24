@@ -272,10 +272,6 @@ body {
   transition: opacity 0.45s ease, top 0.22s ease;
 }
 
-.discovery-toast.has-bot-hud {
-  top: 90px;
-}
-
 .discovery-toast.is-fading {
   opacity: 0;
 }
@@ -291,111 +287,6 @@ body {
   border-color: rgba(186, 230, 253, 0.44);
   box-shadow: 0 0 18px rgba(186, 230, 253, 0.22);
   text-align: center;
-}
-
-/* Chế độ Xem Bot chơi trực tiếp */
-.bot-hud {
-  position: fixed;
-  top: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 288px;
-  padding: 10px 14px;
-  border-color: rgba(125, 211, 252, 0.48);
-  background: rgba(9, 24, 46, 0.76);
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.2), var(--shadow-sm);
-}
-
-.bot-hud-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.bot-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #091729;
-  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
-}
-
-.bot-intent {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #fef3c7;
-  white-space: nowrap;
-}
-
-.bot-hud-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.bot-keys {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.bot-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 5px;
-  font-size: 10px;
-  font-weight: 700;
-  color: rgba(203, 224, 248, 0.62);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(186, 214, 255, 0.2);
-  transition: background-color 0.06s linear, color 0.06s linear, border-color 0.06s linear, box-shadow 0.06s linear;
-}
-
-.bot-key-wide {
-  min-width: 46px;
-}
-
-.bot-key.is-active {
-  color: #0b1629;
-  background: var(--amber);
-  border-color: #ffe0a3;
-  box-shadow: 0 0 10px rgba(255, 179, 71, 0.72);
-}
-
-.btn-bot-exit {
-  pointer-events: auto;
-  cursor: pointer;
-  border: 1px solid rgba(255, 179, 71, 0.55);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  color: #ffe4b5;
-  background: rgba(255, 179, 71, 0.16);
-  white-space: nowrap;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-}
-
-.btn-bot-exit:hover {
-  background: rgba(255, 179, 71, 0.28);
-}
-
-.btn-bot-exit:active {
-  transform: scale(0.97);
 }
 
 /* Top-right integrity + mute */
@@ -903,6 +794,14 @@ body {
   gap: 4px;
 }
 
+.stat-box-wide {
+  grid-column: span 2;
+}
+
+.pause-card {
+  max-width: 340px;
+}
+
 .stat-label {
   font-size: 11px;
   color: var(--text-muted);
@@ -975,21 +874,11 @@ body {
     padding: 8px 10px;
   }
 
-  .bot-hud {
-    top: 112px;
-    max-width: calc(100vw - 24px);
-    min-width: 0;
-  }
-
   .discovery-toast {
     top: 112px;
     max-width: calc(100vw - 24px);
     white-space: normal;
     text-align: center;
-  }
-
-  .discovery-toast.has-bot-hud {
-    top: 182px;
   }
 
   .minimap-panel {

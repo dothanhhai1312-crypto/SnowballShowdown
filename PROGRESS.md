@@ -353,3 +353,18 @@
   - `npm.cmd run build`: **dist/ sạch**.
 - **Việc còn lại:** Chơi thử trực tiếp để cảm nhận 3 tượng khổng lồ, vỉ hơi vỉa hè gọn mắt và tốc độ lớn lên khi nhặt quà Ông già Noel. *(Lưu ý commit/push: `pylon.exe` bị Windows Device Guard chặn thực thi; theo xác nhận của người dùng, đã commit và push trực tiếp bằng `git` lên `origin/main`.)*
 
+## 2026-12-24 — Hoàn thiện bản phát hành (Release Polish) & đóng gói itch.io HTML5 `.zip`
+- **Gỡ bỏ hoàn toàn tính năng dev/test khỏi giao diện chơi (`index.html`, `src/main.js`, `src/styles.css`, `README.md`):**
+  - Xóa sạch chế độ Bot trên UI (`#bot-hud`, `#btn-bot-demo`, phím `B`, `botController`, các CSS `.bot-*` không dùng); giữ nguyên `src/sim/botPlayer.js` và `tests/botBalance.mjs` cho kiểm thử tự động offline.
+  - Chỉ gắn `window.__GAME__` khi chạy `import.meta.env.DEV` (bundle phát hành sạch hoàn toàn debug handle).
+  - Thêm biểu tượng SVG favicon nhúng sẵn (hết 404 `favicon.ico`).
+  - Sửa chữ mặc định HUD cũ (`Rác phố → Quà & Đồ Noel nhỏ`, `Đồ phố nhỏ (1.12 m) → Đồ trang trí phố (1.04 m)`, `6 → 7 bức tượng biểu tượng`).
+  - Bổ sung màn hình **Tạm dừng (`P` / `Esc`)** (`#pause-overlay`) và ô thống kê **`Khám phá` (`X/8 khu · Y/7 tượng`)** trên thẻ kết thúc lượt.
+- **Đóng gói chuẩn itch.io HTML5 (`vite.config.js`, `builds/frostpaw-roll-itch.zip`):**
+  - Cấu hình `base: './'` (đường dẫn tương đối) và plugin `stripImportmapOnBuild()` tự gỡ `<script type="importmap">` CDN khi build (chạy 100% offline).
+  - `node --check src/main.js`: đạt.
+  - `npm.cmd test`: **30/30 đạt** (`309,1 ms`).
+  - `npm.cmd run build`: **dist/ sạch** (`981 ms`, 23 modules — đã tách `botPlayer.js` khỏi bundle production).
+  - Đã tạo [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`~226 KB`, `index.html` ở thư mục gốc của file `.zip`, nằm trong `builds/` đã được `.gitignore`).
+- **Việc còn lại:** Chưa commit bản release polish; sẵn sàng tải `builds/frostpaw-roll-itch.zip` lên itch.io / Game Jam.
+
