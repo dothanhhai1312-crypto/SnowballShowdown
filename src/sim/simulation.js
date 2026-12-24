@@ -1260,7 +1260,7 @@ export class GameSimulation {
           this._rampBoostCooldown = 3.5;
           events.push({
             type: 'rampBoost',
-            rampName: surf.rampName || 'Dốc tuyết',
+            rampName: surf.rampName || 'Snow Ramp',
             x: b.x,
             y: b.y,
             z: b.z,

@@ -372,6 +372,10 @@
   - Thể lệ **Winter GenJam 2026** (hạn `24/12/2026 10:00 PM`, chủ đề `snowball`, giải `$250`): chỉ cần **Pylon** khi xét tiền thưởng (*"To win prize money you must make your commits with pylon"*); form nộp itch.io đã đạt đủ 2 điều kiện (`Free projects only`, `Files for Browser`).
 - **Việc còn lại:** Người dùng hoàn tất xác minh người thật & bấm **`Submit`** tại `https://itch.io/jam/423026/add-game?selected_game_id=5734456` (và liên hệ Discord/gỡ chặn `pylon.exe` nếu muốn xét giải thưởng Pylon).
 
+## 2026-12-24 — Chuyển toàn bộ giao diện & văn bản game sang Tiếng Anh cho Winter GenJam 2026
+- Chuyển 100% văn bản hiển thị trong game sang tiếng Anh tự nhiên trên `index.html` (`lang="en"`), `src/main.js`, `src/sim/config.js` (`getPickupTier`), `src/sim/nycMap.js` (tên 7 bức tượng khám phá), `src/sim/simulation.js` (`Snow Ramp`), và cập nhật `tests/sim.test.mjs`.
+- Đóng gói lại `builds/frostpaw-roll-itch.zip` (tiếng Anh, offline), cập nhật lên itch.io `https://dothanhhai1312-crypto.itch.io/frostpaw-roll` và đẩy commit + phiên qua `.\pylon.cmd`.
+
 
 ## 2026-12-24 — Kiểm tra Pylon cho Frostpaw Roll từ Antigravity
 

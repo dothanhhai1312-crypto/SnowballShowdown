@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Frostpaw Roll — Chuột Lăn Tuyết Giữa Bão Đêm NYC</title>
+    <title>Frostpaw Roll — Christmas Eve Snowball Survival in NYC</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -25,34 +25,34 @@
     <div id="hud" class="hud" aria-live="polite">
       <div class="hud-top-left hud-panel">
         <div class="metric-primary">
-          <span class="metric-label">Đường kính</span>
+          <span class="metric-label">Diameter</span>
           <div class="diameter-group">
-            <span id="snow-pack-pill" class="snow-pack-pill" hidden>+ Tuyết</span>
+            <span id="snow-pack-pill" class="snow-pack-pill" hidden>+ Snow</span>
             <span id="hud-diameter" class="metric-value">84 cm</span>
           </div>
         </div>
         <div class="metric-meta-row">
-          <span class="metric-chip">Kỷ lục <strong id="hud-best">84 cm</strong></span>
-          <span class="metric-chip">Đã cuốn <strong id="hud-stuck">0</strong></span>
+          <span class="metric-chip">Best <strong id="hud-best">84 cm</strong></span>
+          <span class="metric-chip">Collected <strong id="hud-stuck">0</strong></span>
         </div>
         <div id="pickup-tier-box" class="pickup-tier-box">
-          <span id="hud-tier-current" class="tier-current">Cuốn: Quà &amp; Đồ Noel nhỏ</span>
-          <span id="hud-tier-next" class="tier-next">Kế tiếp: Đồ trang trí phố (1.04 m)</span>
+          <span id="hud-tier-current" class="tier-current">Absorb: Small Gifts &amp; Ornaments</span>
+          <span id="hud-tier-next" class="tier-next">Next: Street Decor (1.04 m)</span>
         </div>
         <div class="district-row">
           <span class="district-dot" aria-hidden="true"></span>
           <span id="hud-district" class="district-name">Central Park South</span>
         </div>
         <div class="progress-pills-row">
-          <span id="hud-discovered" class="discovered-pill">Khám phá: 0/8</span>
-          <span id="hud-globes" class="globes-pill">Tượng: 0/7</span>
+          <span id="hud-discovered" class="discovered-pill">Landmarks: 0/8</span>
+          <span id="hud-globes" class="globes-pill">Statues: 0/7</span>
         </div>
       </div>
 
       <div class="hud-top-right">
         <div class="hud-panel integrity-panel">
           <div class="integrity-header">
-            <span class="metric-label">Độ bền cầu</span>
+            <span class="metric-label">Integrity</span>
             <span id="hud-integrity" class="integrity-percent">100%</span>
           </div>
           <div
@@ -67,7 +67,7 @@
           </div>
           <div id="wetness-row" class="wetness-row" hidden>
             <span class="wetness-dot" aria-hidden="true"></span>
-            <span id="hud-wetness">Ẩm 0%</span>
+            <span id="hud-wetness">Wet 0%</span>
           </div>
         </div>
 
@@ -75,9 +75,9 @@
           id="btn-mute"
           class="hud-panel icon-button"
           type="button"
-          aria-label="Tắt hoặc bật âm thanh (M)"
+          aria-label="Toggle audio (M)"
           aria-pressed="false"
-          title="Âm thanh (M)"
+          title="Audio (M)"
         >
           <svg
             id="icon-sound-on"
@@ -123,7 +123,7 @@
       <div
         id="minimap-panel"
         class="hud-panel hud-card minimap-panel"
-        aria-label="Bản đồ nhỏ Midtown Manhattan NYC"
+        aria-label="Midtown Manhattan NYC minimap"
       >
         <div class="minimap-header">
           <span id="minimap-district" class="minimap-title">Central Park South</span>
@@ -132,31 +132,31 @@
               id="btn-minimap-zoom"
               class="minimap-zoom-btn"
               type="button"
-              title="Chuyển chế độ bản đồ (V)"
+              title="Toggle minimap zoom (V)"
             >
-              Zoom gần
+              Zoom In
             </button>
-            <span class="key-badge" title="Ẩn/hiện bản đồ (Tab)">Tab</span>
+            <span class="key-badge" title="Toggle minimap (Tab)">Tab</span>
           </div>
         </div>
         <canvas id="minimap-canvas" width="184" height="184"></canvas>
-        <div class="minimap-legend" aria-label="Chú giải bản đồ">
-          <span class="legend-item"><i class="lg-tri-me">▲</i>Bạn</span>
-          <span class="legend-item"><i class="lg-globe">◆</i>Khám phá</span>
-          <span class="legend-item"><i class="lg-dot lg-car"></i>Xe</span>
+        <div class="minimap-legend" aria-label="Map legend">
+          <span class="legend-item"><i class="lg-tri-me">▲</i>You</span>
+          <span class="legend-item"><i class="lg-globe">◆</i>Statue</span>
+          <span class="legend-item"><i class="lg-dot lg-car"></i>Car</span>
         </div>
       </div>
 
       <div class="hud-bottom-stack">
         <div id="edge-whisper" class="hud-panel edge-whisper" hidden>
-          Bão tuyết dày đặc ngoài rìa đảo — hãy quay vào trung tâm thành phố!
+          Heavy blizzard beyond the island edge — head back toward Midtown!
         </div>
         <div id="brace-badge" class="hud-panel brace-badge" hidden>
           <span class="brace-dot" aria-hidden="true"></span>
-          <span id="brace-badge-text">Đang bám trụ</span>
+          <span id="brace-badge-text">Bracing</span>
         </div>
         <div id="controls-hint" class="hud-panel controls-hint">
-          WASD: Lăn · Space: Bám trụ · Kéo/Cuộn: Xoay &amp; ngửa camera · V: Zoom bản đồ · Tab: Ẩn bản đồ · P/Esc: Tạm dừng · R: Chơi lại
+          WASD: Roll · Space: Brace · Drag/Scroll: Orbit &amp; pitch camera · V: Map zoom · Tab: Hide map · P/Esc: Pause · R: Restart
         </div>
       </div>
     </div>
@@ -164,66 +164,66 @@
     <!-- Màn hình bắt đầu -->
     <div id="start-overlay" class="overlay start-overlay">
       <div class="overlay-card start-card">
-        <div class="eyebrow">Midtown Manhattan · Đêm Giáng sinh</div>
+        <div class="eyebrow">Midtown Manhattan · Christmas Eve</div>
         <h1 class="game-title">Frostpaw Roll</h1>
-        <p class="game-subtitle">Chuột Lăn Tuyết Đêm Noel NYC</p>
+        <p class="game-subtitle">Snowball Survival in NYC</p>
         <p class="game-desc">
-          Lăn qua Midtown Manhattan đêm Giáng sinh, khám phá <strong>7 bức tượng biểu tượng</strong> đủ cỡ.<br />
-          Lớn theo thể tích 3D — tới 12 m và hốt luôn cả Taxi vàng lẫn <strong>xe trượt Ông già Noel</strong>!
+          Roll through snowy Midtown Manhattan and discover <strong>7 iconic statues</strong> of every size.<br />
+          Grow with true 3D volume — up to 12 m — and swallow yellow taxis and even <strong>Santa's sleigh</strong>!
         </p>
         <div id="start-best" class="best-pill" hidden>
-          Kỷ lục hiện tại: <strong id="start-best-value">—</strong>
+          Current Best: <strong id="start-best-value">—</strong>
         </div>
         <div class="start-actions">
-          <button id="btn-start" class="btn-primary" type="button">Bắt đầu lăn</button>
+          <button id="btn-start" class="btn-primary" type="button">Start Rolling</button>
         </div>
-        <p class="micro-hint">WASD / Mũi tên · Space bám trụ · Kéo / Cuộn: Ngửa-cúi camera · V/Tab bản đồ · P tạm dừng · R chơi lại</p>
+        <p class="micro-hint">WASD / Arrows · Space to brace · Drag / Scroll: Tilt camera · V/Tab map · P pause · R restart</p>
       </div>
     </div>
 
-    <!-- Màn hình tạm dừng -->
+    <!-- Pause overlay -->
     <div id="pause-overlay" class="overlay pause-overlay" hidden>
       <div class="overlay-card pause-card">
         <div class="eyebrow">Midtown Manhattan</div>
-        <h2 class="gameover-title">Đang tạm dừng</h2>
+        <h2 class="gameover-title">Paused</h2>
         <div class="start-actions">
-          <button id="btn-resume" class="btn-primary" type="button">Tiếp tục (P)</button>
-          <button id="btn-pause-restart" class="btn-secondary" type="button">Chơi lại (R)</button>
+          <button id="btn-resume" class="btn-primary" type="button">Resume (P)</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">Restart (R)</button>
         </div>
       </div>
     </div>
 
-    <!-- Màn hình kết thúc lượt -->
+    <!-- Game over overlay -->
     <div id="gameover-overlay" class="overlay gameover-overlay" hidden>
       <div class="overlay-card gameover-card">
-        <div id="gameover-badge" class="eyebrow eyebrow-danger">Lượt chơi kết thúc</div>
-        <h2 id="gameover-reason" class="gameover-title">Chuột trượt ngã khỏi cầu tuyết!</h2>
+        <div id="gameover-badge" class="eyebrow eyebrow-danger">Run Over</div>
+        <h2 id="gameover-reason" class="gameover-title">The mouse slipped off the snowball!</h2>
         <div id="new-best-pill" class="best-pill best-pill-gold" hidden>
-          Kỷ lục mới đạt được!
+          New Best Achieved!
         </div>
         <div class="stats-grid">
           <div class="stat-box">
-            <span class="stat-label">Đường kính lớn nhất</span>
+            <span class="stat-label">Max Diameter</span>
             <strong id="go-max-diameter" class="stat-value">0 cm</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Kỷ lục</span>
+            <span class="stat-label">Best</span>
             <strong id="go-best-diameter" class="stat-value stat-amber">0 cm</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Quãng đường</span>
+            <span class="stat-label">Distance</span>
             <strong id="go-distance" class="stat-value">0 m</strong>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Vật đã cuốn dính</span>
+            <span class="stat-label">Items Collected</span>
             <strong id="go-stuck" class="stat-value">0</strong>
           </div>
           <div class="stat-box stat-box-wide">
-            <span class="stat-label">Khám phá</span>
-            <strong id="go-discovery" class="stat-value stat-amber">0/8 khu · 0/7 tượng</strong>
+            <span class="stat-label">Explored</span>
+            <strong id="go-discovery" class="stat-value stat-amber">0/8 areas · 0/7 statues</strong>
           </div>
         </div>
-        <button id="btn-restart" class="btn-primary" type="button">Chơi lại (R)</button>
+        <button id="btn-restart" class="btn-primary" type="button">Play Again (R)</button>
       </div>
     </div>
 

@@ -1020,13 +1020,13 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
 
   // 7 Discovery Statues placed at iconic Midtown & Central Park spots — including 3 colossal monuments!
   const statues = [
-    { id: 'statue_mouse', name: 'Tượng Chú Chuột Đồng Nhỏ', kind: 'mouse', sizeClass: 'small', radius: 0.55, height: 1.5, absorbRadius: 0.95, x: 14, z: -198, discovered: false, absorbed: false },
-    { id: 'statue_nutcracker', name: 'Tượng Lính Chì Khổng Lồ', kind: 'nutcracker_statue', sizeClass: 'medium', radius: 0.95, height: 3.1, absorbRadius: 1.75, x: 25.8, z: 41, discovered: false, absorbed: false },
-    { id: 'statue_angel', name: 'Tượng Thiên Thần Đêm Đông', kind: 'angel', sizeClass: 'medium', radius: 1.15, height: 4.0, absorbRadius: 2.30, x: 18, z: -70.5, discovered: false, absorbed: false },
-    { id: 'statue_reindeer', name: 'Tượng Tuần Lộc Vàng', kind: 'reindeer_statue', sizeClass: 'large', radius: 1.45, height: 4.6, absorbRadius: 2.95, x: -20, z: 115, discovered: false, absorbed: false },
-    { id: 'statue_liberty', name: 'Tượng Nữ Thần Tự Do Khổng Lồ', kind: 'liberty', sizeClass: 'colossal', radius: 2.2, height: 11.2, absorbRadius: 3.90, x: -88, z: -68.5, discovered: false, absorbed: false },
-    { id: 'statue_atlas', name: 'Tượng Atlas Quả Cầu Tuyết Khổng Lồ', kind: 'atlas', sizeClass: 'colossal', radius: 2.5, height: 12.6, absorbRadius: 4.50, x: 63, z: 206, discovered: false, absorbed: false },
-    { id: 'statue_snowman_king', name: 'Vua Người Tuyết Khổng Lồ', kind: 'snowman_king', sizeClass: 'colossal', radius: 2.8, height: 14.5, absorbRadius: 5.00, x: -96, z: -202, discovered: false, absorbed: false },
+    { id: 'statue_mouse', name: 'Little Brass Mouse', kind: 'mouse', sizeClass: 'small', radius: 0.55, height: 1.5, absorbRadius: 0.95, x: 14, z: -198, discovered: false, absorbed: false },
+    { id: 'statue_nutcracker', name: 'Grand Nutcracker Guard', kind: 'nutcracker_statue', sizeClass: 'medium', radius: 0.95, height: 3.1, absorbRadius: 1.75, x: 25.8, z: 41, discovered: false, absorbed: false },
+    { id: 'statue_angel', name: 'Winter Ice Angel', kind: 'angel', sizeClass: 'medium', radius: 1.15, height: 4.0, absorbRadius: 2.30, x: 18, z: -70.5, discovered: false, absorbed: false },
+    { id: 'statue_reindeer', name: 'Golden Reindeer Statue', kind: 'reindeer_statue', sizeClass: 'large', radius: 1.45, height: 4.6, absorbRadius: 2.95, x: -20, z: 115, discovered: false, absorbed: false },
+    { id: 'statue_liberty', name: 'Colossal Lady Liberty', kind: 'liberty', sizeClass: 'colossal', radius: 2.2, height: 11.2, absorbRadius: 3.90, x: -88, z: -68.5, discovered: false, absorbed: false },
+    { id: 'statue_atlas', name: 'Colossal Winter Atlas', kind: 'atlas', sizeClass: 'colossal', radius: 2.5, height: 12.6, absorbRadius: 4.50, x: 63, z: 206, discovered: false, absorbed: false },
+    { id: 'statue_snowman_king', name: 'Colossal Snowman King', kind: 'snowman_king', sizeClass: 'colossal', radius: 2.8, height: 14.5, absorbRadius: 5.00, x: -96, z: -202, discovered: false, absorbed: false },
   ];
 
   function isNearStatue(x, z, pad = 1.6) {

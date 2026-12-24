@@ -275,16 +275,16 @@ export const CONFIG = {
 
 export function getPickupTier(radius) {
   if (radius < 0.52) {
-    return { tier: 1, label: 'Quà & Đồ Noel nhỏ', nextLabel: 'Đồ trang trí phố', nextDiameter: 1.04 };
+    return { tier: 1, label: 'Small Gifts & Ornaments', nextLabel: 'Street Decor', nextDiameter: 1.04 };
   }
   if (radius < 1.30) {
-    return { tier: 2, label: 'Đồ trang trí phố', nextLabel: 'Người tuyết, Cây & Đèn', nextDiameter: 2.60 };
+    return { tier: 2, label: 'Street Decor', nextLabel: 'Snowmen, Trees & Lamps', nextDiameter: 2.60 };
   }
   if (radius < 2.75) {
-    return { tier: 3, label: 'Người tuyết, Cây & Đèn', nextLabel: 'Xe hơi & Taxi vàng', nextDiameter: 5.50 };
+    return { tier: 3, label: 'Snowmen, Trees & Lamps', nextLabel: 'Cars & Yellow Taxis', nextDiameter: 5.50 };
   }
   if (radius < 4.30) {
-    return { tier: 4, label: 'Xe hơi & Taxi vàng', nextLabel: 'Ki-ốt & Quảng trường', nextDiameter: 8.60 };
+    return { tier: 4, label: 'Cars & Yellow Taxis', nextLabel: 'Kiosks & Plaza Giants', nextDiameter: 8.60 };
   }
-  return { tier: 5, label: 'Ki-ốt & Quảng trường', nextLabel: null, nextDiameter: null };
+  return { tier: 5, label: 'Kiosks & Plaza Giants', nextLabel: null, nextDiameter: null };
 }

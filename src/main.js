@@ -40,9 +40,9 @@ function blurActiveElement() {
 }
 
 const FAIL_MESSAGES = {
-  fell: 'Chuột trượt ngã khỏi cầu tuyết!',
-  shattered: 'Quả cầu tuyết đã vỡ tan!',
-  melted: 'Quả cầu tuyết đã tan chảy!',
+  fell: 'The mouse slipped off the snowball!',
+  shattered: 'The snowball shattered!',
+  melted: 'The snowball melted away!',
 };
 
 function formatDiameter(meters) {
@@ -86,7 +86,7 @@ function showFatalError(err) {
   const banner = document.getElementById('error-banner');
   if (!banner) return;
   const msg = err?.message || String(err);
-  banner.textContent = `Không thể khởi chạy Frostpaw Roll: ${msg}`;
+  banner.textContent = `Unable to start Frostpaw Roll: ${msg}`;
   banner.hidden = false;
 }
 
@@ -423,7 +423,7 @@ function createMinimapRenderer(canvas) {
 function initGame() {
   const canvas = document.getElementById('game-canvas');
   if (!canvas) {
-    throw new Error('Không tìm thấy thẻ #game-canvas');
+    throw new Error('Could not find #game-canvas element');
   }
 
   // DOM refs
@@ -553,9 +553,9 @@ function initGame() {
       surface: sim.surface ?? { surface: 'snow', zone: 'park', onSidewalk: false },
       pickupTier: {
         tier: 1,
-        label: 'Rác phố',
-        nextLabel: 'Đồ phố nhỏ',
-        nextDiameter: 1.12,
+        label: 'Small Gifts & Ornaments',
+        nextLabel: 'Street Decor',
+        nextDiameter: 1.04,
       },
       stuckCount: sim.stuckDebris?.length ?? 0,
       discoveredLandmarks: sim.discoveredLandmarks ?? [],
@@ -599,7 +599,7 @@ function initGame() {
   function setMinimapMode(nextMode) {
     const modeNow = minimap.setMode(nextMode);
     if (dom.btnMinimapZoom) {
-      dom.btnMinimapZoom.textContent = modeNow === 'radar' ? 'Toàn TP' : 'Zoom gần';
+      dom.btnMinimapZoom.textContent = modeNow === 'radar' ? 'City Map' : 'Zoom In';
     }
     minimapTimer = MINIMAP_UPDATE_INTERVAL;
     return modeNow;
@@ -660,11 +660,11 @@ function initGame() {
         } else if (pillMode === 'melt') {
           dom.snowPackPill.hidden = false;
           dom.snowPackPill.classList.add('is-melting');
-          dom.snowPackPill.textContent = 'Đang tan!';
+          dom.snowPackPill.textContent = 'Melting!';
         } else {
           dom.snowPackPill.hidden = false;
           dom.snowPackPill.classList.remove('is-melting');
-          dom.snowPackPill.textContent = '+ Tuyết';
+          dom.snowPackPill.textContent = '+ Snow';
         }
       }
     }
@@ -679,7 +679,7 @@ function initGame() {
       ? snap.discoveredLandmarks.length
       : 0;
     if (dom.discovered) {
-      setTextCached(dom.discovered, 'discovered', `Khám phá: ${discoveredCount}/8`);
+      setTextCached(dom.discovered, 'discovered', `Landmarks: ${discoveredCount}/8`);
     }
 
     const statuesTotal = Array.isArray(snap.statues) && snap.statues.length ? snap.statues.length : 7;
@@ -690,7 +690,7 @@ function initGame() {
           ? snap.statues.filter((s) => s.discovered).length
           : 0;
     if (dom.globes) {
-      setTextCached(dom.globes, 'globes', `Tượng: ${statuesCount}/${statuesTotal}`);
+      setTextCached(dom.globes, 'globes', `Statues: ${statuesCount}/${statuesTotal}`);
     }
 
     // Lời nhắn rìa đảo tuyết vô tận
@@ -703,7 +703,7 @@ function initGame() {
     // Huy hiệu bậc vật thể có thể cuốn (v3 pickup-only ladder)
     const pt = snap.pickupTier;
     if (pt && dom.tierCurrent) {
-      setTextCached(dom.tierCurrent, 'tierCurrent', `Cuốn: ${pt.label || 'Rác phố'}`);
+      setTextCached(dom.tierCurrent, 'tierCurrent', `Absorb: ${pt.label || 'Small Gifts & Ornaments'}`);
       if (dom.tierNext) {
         const hasNext = Boolean(pt.nextLabel);
         if (cache.tierNextHidden !== !hasNext) {
@@ -712,8 +712,8 @@ function initGame() {
         }
         if (hasNext) {
           const nextText = pt.nextDiameter
-            ? `Kế tiếp: ${pt.nextLabel} (${formatDiameter(pt.nextDiameter)})`
-            : `Kế tiếp: ${pt.nextLabel}`;
+            ? `Next: ${pt.nextLabel} (${formatDiameter(pt.nextDiameter)})`
+            : `Next: ${pt.nextLabel}`;
           setTextCached(dom.tierNext, 'tierNext', nextText);
         }
       }
@@ -741,7 +741,7 @@ function initGame() {
     if (cache.wetnessPct !== wetnessPct) {
       cache.wetnessPct = wetnessPct;
       dom.wetnessRow.hidden = wetnessPct < 8;
-      dom.wetness.textContent = `Ẩm ${wetnessPct}%`;
+      dom.wetness.textContent = `Wet ${wetnessPct}%`;
     }
 
     // Huy hiệu bám trụ (Space / Shift) — nhắc lắc WASD khi cầu tuyết đã lớn
@@ -754,8 +754,8 @@ function initGame() {
     if (showBrace && dom.braceBadgeText) {
       const braceLabel =
         (ball.radius ?? 0) >= 1.6
-          ? 'Đang bám trụ · Lắc WASD giữ thăng bằng!'
-          : 'Đang bám trụ';
+          ? 'Bracing · Steer WASD to stay balanced!'
+          : 'Bracing';
       setTextCached(dom.braceBadgeText, 'braceText', braceLabel);
     }
   }
@@ -774,31 +774,31 @@ function initGame() {
       const ev = events[i];
       if (!ev || !ev.type) continue;
       if (ev.type === 'landmarkDiscovered') {
-        showToast(`✨ Đã khám phá ${ev.name} (${ev.count}/${ev.total || 8})`, 3.8);
+        showToast(`✨ Discovered ${ev.name} (${ev.count}/${ev.total || 8})`, 3.8);
       } else if (ev.type === 'santaFlyby') {
-        showToast('🎅 Ông già Noel đang bay tới Midtown!', 3.6);
+        showToast('🎅 Santa Claus is flying toward Midtown!', 3.6);
       } else if (ev.type === 'santaLanding') {
-        showToast('🎅 Ông già Noel vừa đáp xuống phía trước thả quà!', 4.2);
+        showToast('🎅 Santa just landed ahead to drop gifts!', 4.2);
       } else if (ev.type === 'santaGift') {
-        showToast('🎁 Quà Ông già Noel! +Độ bền & kích thước', 3.4);
+        showToast('🎁 Santa Gift! +Integrity & massive growth', 3.4);
       } else if (ev.type === 'santaAbsorbed') {
-        showToast('🎅💥 Bạn vừa cuốn luôn xe trượt Ông già Noel!!', 4.6);
+        showToast('🎅💥 You absorbed Santa\'s sleigh!!', 4.6);
       } else if (ev.type === 'statueDiscovered') {
         const diamStr = ((ev.absorbRadius ?? 0) * 2).toFixed(1);
-        showToast(`🗽 Khám phá: ${ev.name}! (Đủ ${diamStr} m để cuốn)`, 4.0);
+        showToast(`🗽 Discovered: ${ev.name}! (Reach ${diamStr} m to absorb)`, 4.0);
       } else if (ev.type === 'statueAbsorbed') {
-        showToast(`✨ Đã cuốn luôn ${ev.name}!`, 4.0);
+        showToast(`✨ Absorbed ${ev.name}!`, 4.0);
       } else if (ev.type === 'rampBoost' && rampToastCooldown <= 0) {
         rampToastCooldown = 3.8;
-        showToast('⛷️ Trượt dốc tăng tốc! Tốc độ & thăng bằng tăng vọt!', 2.9);
+        showToast('⛷️ Ramp Boost! Extra speed & stability!', 2.9);
       } else if (ev.type === 'absorbed' || ev.type === 'pickup') {
         if (ev.grew === false || ev.outgrown === true) {
           outgrownStreak++;
           if (outgrownStreak >= 3 && outgrownToastCooldown <= 0) {
             outgrownStreak = 0;
             outgrownToastCooldown = 9.0;
-            const nextLabel = getSnapshotSafe()?.pickupTier?.nextLabel || 'đồ lớn hơn';
-            showToast(`💡 Đồ này quá nhỏ rồi — hãy săn ${nextLabel} lớn hơn!`, 3.6);
+            const nextLabel = getSnapshotSafe()?.pickupTier?.nextLabel || 'bigger items';
+            showToast(`💡 Too small to grow — hunt ${nextLabel}!`, 3.6);
           }
         } else if (ev.grew === true) {
           outgrownStreak = 0;
@@ -836,7 +836,7 @@ function initGame() {
     dom.goDistance.textContent = `${Math.round(snap.distance ?? 0)} m`;
     dom.goStuck.textContent = String(snap.stuckCount ?? 0);
     if (dom.goDiscovery) {
-      dom.goDiscovery.textContent = `${discoveredCount}/8 khu · ${statuesCount}/${statuesTotal} tượng`;
+      dom.goDiscovery.textContent = `${discoveredCount}/8 areas · ${statuesCount}/${statuesTotal} statues`;
     }
     dom.newBestPill.hidden = !runNewBest;
 
@@ -1273,6 +1273,6 @@ function initGame() {
 try {
   initGame();
 } catch (err) {
-  console.error('[Frostpaw Roll] Lỗi khởi chạy:', err);
+  console.error('[Frostpaw Roll] Startup error:', err);
   showFatalError(err);
 }

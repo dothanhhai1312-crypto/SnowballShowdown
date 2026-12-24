@@ -211,7 +211,7 @@ export const SIM_TESTS = [
     run() {
       const sim = new GameSimulation(20261224);
       const snap0 = sim.getSnapshot();
-      assert(snap0.pickupTier.tier === 1 && snap0.pickupTier.label === 'Quà & Đồ Noel nhỏ', 'Start tier must be Quà & Đồ Noel nhỏ');
+      assert(snap0.pickupTier.tier === 1 && snap0.pickupTier.label === 'Small Gifts & Ornaments', 'Start tier must be Small Gifts & Ornaments');
 
       // 1. Absorb Tier 1 coffee cup
       const coffee = { id: 'test_coffee', kind: 'coffee', x: 0, z: -213.4, ...CONFIG.propTypes.coffee, yaw: 0, absorbed: false };
