@@ -293,6 +293,7 @@ export const SIM_TESTS = [
       const sim = new GameSimulation(20261224);
       sim.ball.x = -88;
       sim.ball.z = -35;
+      sim.world.vehicles = [];
       sim.mouse.bx = 0.78;
       sim.mouse.vbx = 0.3;
 
@@ -337,6 +338,7 @@ export const SIM_TESTS = [
       const sim = new GameSimulation(20261224);
       sim.ball.x = -88;
       sim.ball.z = -35;
+      sim.world.vehicles = [];
       sim.wind.state = 'gust';
       sim.wind.timer = 3.0;
       sim._gustTotalDuration = 4.2;
@@ -518,6 +520,7 @@ export const SIM_TESTS = [
       const sim = new GameSimulation(20261224);
       sim.ball.x = -88;
       sim.ball.z = -35;
+      sim.world.vehicles = [];
       sim.mouse.bx = 1.02;
       sim.mouse.vbx = 0;
 
@@ -539,6 +542,7 @@ export const SIM_TESTS = [
         s.ball.maxRadius = 3.5;
         s.ball.x = -88;
         s.ball.z = -35;
+        s.world.vehicles = [];
         s.ball.vz = 5.0;
         s._prevVz = 5.0;
         s.mouse.bx = 0.52;
@@ -574,18 +578,18 @@ export const SIM_TESTS = [
     },
   },
   {
-    name: 'bustling Midtown traffic (54 vehicles: taxis, sedans, plows, box trucks, holiday semis) & zero 60s overlaps',
+    name: 'bustling Midtown traffic (114 vehicles: taxis, sedans, plows, box trucks, holiday semis) & zero 60s overlaps',
     run() {
       const sim = new GameSimulation(20261224);
       const vehicles = sim.world.vehicles;
-      assert(vehicles.length >= 50, `Expected 50+ bustling NYC vehicles, got ${vehicles.length}`);
+      assert(vehicles.length >= 105, `Expected 105+ bustling NYC vehicles, got ${vehicles.length}`);
       const taxis = vehicles.filter((v) => v.type === 'taxi').length;
       const sedans = vehicles.filter((v) => v.type === 'sedan').length;
       const plows = vehicles.filter((v) => v.type === 'plow').length;
       const trucks = vehicles.filter((v) => v.type === 'truck').length;
       const holidayTrucks = vehicles.filter((v) => v.type === 'holiday_truck').length;
       assert(
-        taxis >= 18 && sedans >= 8 && plows >= 4 && trucks >= 8 && holidayTrucks >= 4,
+        taxis >= 40 && sedans >= 20 && plows >= 8 && trucks >= 18 && holidayTrucks >= 8,
         `Unexpected vehicle mix: taxi=${taxis}, sedan=${sedans}, plow=${plows}, truck=${trucks}, holiday_truck=${holidayTrucks}`
       );
 
@@ -680,6 +684,7 @@ export const SIM_TESTS = [
       for (const s of [normal, sprint]) {
         s.ball.x = -88;
         s.ball.z = -35;
+        s.world.vehicles = [];
         s.wind.state = 'calm';
         s.wind.timer = 999;
       }

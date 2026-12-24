@@ -310,6 +310,7 @@ export class NYCWorld {
 
   _shouldBrakeForVehicleAhead(rs, dx, dz) {
     const v = rs.vehicle;
+    let level = 0;
     for (let i = 0; i < this._routeStates.length; i++) {
       const other = this._routeStates[i];
       if (other === rs || other.vehicle.absorbed) continue;
@@ -317,12 +318,16 @@ export class NYCWorld {
       const toX = ov.x - v.x;
       const toZ = ov.z - v.z;
       const fwd = toX * dx + toZ * dz;
-      if (fwd > 0 && fwd < v.halfLength + ov.halfLength + 7.2) {
+      const sumHL = v.halfLength + ov.halfLength;
+      if (fwd > 0 && fwd < sumHL + 8.5) {
         const lat = Math.abs(-toX * dz + toZ * dx);
-        if (lat < Math.max(3.0, v.halfWidth + ov.halfWidth + 0.8)) return true;
+        if (lat < Math.max(3.0, v.halfWidth + ov.halfWidth + 0.8)) {
+          if (fwd < sumHL + 3.2) return 2;
+          level = 1;
+        }
       }
     }
-    return false;
+    return level;
   }
 
   queryNearby(x, z, radius = 24) {
@@ -399,6 +404,7 @@ export class NYCWorld {
 
       let targetSpeed;
       let mustStop = false;
+      let emergencyBrake = false;
       if (v.fleeing && ball) {
         // Ignore red lights: floor forward (1.85x) or slam rapid reverse (-1.75x) if blocked ahead!
         const awayX = v.x - ball.x;
@@ -415,7 +421,8 @@ export class NYCWorld {
       } else {
         const stopForLight = this._shouldStopForTrafficLight(v, lookSample.dx, lookSample.dz);
         const stopForCar = this._shouldBrakeForVehicleAhead(rs, lookSample.dx, lookSample.dz);
-        mustStop = stopForLight || stopForCar;
+        emergencyBrake = stopForCar === 2;
+        mustStop = stopForLight || stopForCar > 0;
         targetSpeed = mustStop
           ? 0
           : lookSample.inTurn
@@ -423,7 +430,13 @@ export class NYCWorld {
             : rs.cruiseSpeed;
       }
 
-      const rate = v.fleeing ? 32.0 : (targetSpeed < rs.currentSpeed ? 22.0 : 8.5);
+      const rate = emergencyBrake
+        ? 85.0
+        : v.fleeing
+          ? 32.0
+          : targetSpeed < rs.currentSpeed
+            ? 22.0
+            : 8.5;
       if (rs.currentSpeed < targetSpeed) {
         rs.currentSpeed = Math.min(targetSpeed, rs.currentSpeed + rate * dt);
       } else {

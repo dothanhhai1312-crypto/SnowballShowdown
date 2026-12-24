@@ -278,7 +278,7 @@ function createMinimapRenderer(canvas) {
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       if (v.absorbed) continue;
-      if (!v.fleeing && Math.hypot(v.x - bx, v.z - bz) > 140) continue;
+      if (!v.fleeing && Math.hypot(v.x - bx, v.z - bz) > 200) continue;
       const vx = mapX(v.x);
       const vy = mapY(v.z);
       if (vx < -6 || vx > size + 6 || vy < -6 || vy > size + 6) continue;

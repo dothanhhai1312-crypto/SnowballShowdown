@@ -806,7 +806,7 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
 
   const rawRoutes = [
     // Right-hand non-overlapping lanes; clears Columbus Circle monument, ramp_tkts, & ave_park_median!
-    // 1. Midtown core loop (6th Ave S -> 34th St W -> 7th Ave N -> 50th St E): 9 vehicles
+    // 1. Midtown core loop (6th Ave S -> 34th St W -> 7th Ave N -> 50th St E): 16 vehicles
     {
       id: 'route_midtown_loop',
       waypoints: [
@@ -815,9 +815,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: -99, z: 116 },
         { x: -99, z: -101 },
       ],
-      vehicles: spreadRoute(['taxi', 'truck', 'sedan', 'taxi', 'holiday_truck', 'taxi', 'plow', 'sedan', 'taxi']),
+      vehicles: spreadRoute(['taxi', 'truck', 'sedan', 'taxi', 'holiday_truck', 'taxi', 'plow', 'sedan', 'taxi', 'truck', 'taxi', 'sedan', 'taxi', 'holiday_truck', 'sedan', 'taxi']),
     },
-    // 2. East Side loop (5th Ave S -> 23rd St E -> Park Ave N -> 59th St W): 9 vehicles
+    // 2. East Side loop (5th Ave S -> 23rd St E -> Park Ave N -> 59th St W): 22 vehicles
     {
       id: 'route_east_loop',
       waypoints: [
@@ -826,9 +826,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: 147, z: 201 },
         { x: 147, z: -181 },
       ],
-      vehicles: spreadRoute(['taxi', 'holiday_truck', 'sedan', 'truck', 'plow', 'taxi', 'sedan', 'truck', 'taxi']),
+      vehicles: spreadRoute(['taxi', 'holiday_truck', 'sedan', 'truck', 'taxi', 'plow', 'taxi', 'sedan', 'truck', 'taxi', 'sedan', 'taxi', 'truck', 'holiday_truck', 'taxi', 'sedan', 'plow', 'taxi', 'truck', 'sedan', 'taxi', 'taxi']),
     },
-    // 3. Broadway diagonal loop (Broadway SE -> 42nd St W -> 8th Ave N -> 50th St E): 7 vehicles
+    // 3. Broadway diagonal loop (Broadway SE -> 42nd St W -> 8th Ave N -> 50th St E): 10 vehicles
     {
       id: 'route_broadway_loop',
       waypoints: [
@@ -837,9 +837,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: -169, z: -4 },
         { x: -169, z: -101 },
       ],
-      vehicles: spreadRoute(['taxi', 'sedan', 'truck', 'taxi', 'plow', 'taxi', 'sedan']),
+      vehicles: spreadRoute(['taxi', 'sedan', 'truck', 'taxi', 'plow', 'taxi', 'sedan', 'taxi', 'truck', 'sedan']),
     },
-    // 4. Crosstown 42nd/50th East-West loop (clears ramp_tkts & ave_park_median!): 8 vehicles
+    // 4. Crosstown 42nd/50th East-West loop (clears ramp_tkts & ave_park_median!): 20 vehicles
     {
       id: 'route_crosstown_42',
       waypoints: [
@@ -848,9 +848,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: 133, z: -109 },
         { x: -160, z: -109 },
       ],
-      vehicles: spreadRoute(['taxi', 'truck', 'taxi', 'holiday_truck', 'sedan', 'taxi', 'plow', 'truck']),
+      vehicles: spreadRoute(['taxi', 'truck', 'taxi', 'holiday_truck', 'sedan', 'taxi', 'plow', 'truck', 'taxi', 'sedan', 'taxi', 'truck', 'sedan', 'taxi', 'holiday_truck', 'taxi', 'plow', 'sedan', 'truck', 'taxi']),
     },
-    // 5. Upper Midtown loop (8th Ave S -> 46th St E -> 5th Ave N -> 59th St W): 8 vehicles
+    // 5. Upper Midtown loop (8th Ave S -> 46th St E -> 5th Ave N -> 59th St W): 19 vehicles
     {
       id: 'route_upper_midtown',
       waypoints: [
@@ -860,9 +860,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: 60, z: -49 },
         { x: 60, z: -189 },
       ],
-      vehicles: spreadRoute(['taxi', 'sedan', 'truck', 'taxi', 'holiday_truck', 'taxi', 'sedan', 'truck']),
+      vehicles: spreadRoute(['taxi', 'sedan', 'truck', 'taxi', 'holiday_truck', 'taxi', 'sedan', 'truck', 'taxi', 'plow', 'taxi', 'sedan', 'truck', 'taxi', 'holiday_truck', 'sedan', 'taxi', 'truck', 'taxi']),
     },
-    // 6. Downtown Herald-Flatiron loop (6th Ave S -> 23rd St E -> 5th Ave N -> 34th St W): 6 vehicles
+    // 6. Downtown Herald-Flatiron loop (6th Ave S -> 23rd St E -> 5th Ave N -> 34th St W): 9 vehicles
     {
       id: 'route_downtown_loop',
       waypoints: [
@@ -871,9 +871,9 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: 60, z: 209 },
         { x: 60, z: 124 },
       ],
-      vehicles: spreadRoute(['taxi', 'truck', 'sedan', 'taxi', 'plow', 'taxi']),
+      vehicles: spreadRoute(['taxi', 'truck', 'sedan', 'taxi', 'plow', 'taxi', 'sedan', 'truck', 'taxi']),
     },
-    // 7. South-Midtown Crosstown loop (8th Ave S -> 23rd St E -> Park Ave N -> 34th St W): 7 vehicles
+    // 7. South-Midtown Crosstown loop (8th Ave S -> 23rd St E -> Park Ave N -> 34th St W): 18 vehicles
     {
       id: 'route_grand_perimeter',
       waypoints: [
@@ -882,7 +882,7 @@ export function buildNYCMap(seed = CONFIG.world.baseSeed) {
         { x: 133, z: 209 },
         { x: 133, z: 124 },
       ],
-      vehicles: spreadRoute(['taxi', 'holiday_truck', 'taxi', 'truck', 'plow', 'sedan', 'taxi']),
+      vehicles: spreadRoute(['taxi', 'holiday_truck', 'taxi', 'truck', 'plow', 'sedan', 'taxi', 'truck', 'sedan', 'taxi', 'taxi', 'truck', 'holiday_truck', 'sedan', 'plow', 'taxi', 'truck', 'taxi']),
     },
   ];
 

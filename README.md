@@ -17,7 +17,7 @@ Game 3D sinh tồn thế giới mở trên bản đồ **Midtown Manhattan (New 
 - **V:** Chuyển chế độ Mini-map (**Toàn TP** / **Zoom gần**)
 - **Tab / N:** Ẩn / hiện Mini-map · **P / Esc:** Tạm dừng · **R:** Chơi lại ngay · **M:** Bật / tắt âm thanh
 
-## Phương tiện Midtown (54 xe chạy nhanh, không chồng lấn)
+## Phương tiện Midtown (114 xe chạy nhanh, không chồng lấn)
 - Taxi vàng (`9.2–13.4 m/s`), Sedan đen (`9.8–14.2 m/s`), Xe ủi tuyết DSNY (`6.4–9.2 m/s`)
 - **Xe tải giao hàng lễ hội (`truck`)** & **Xe đầu kéo Giáng sinh đèn LED khổng lồ (`holiday_truck`)** — qua đường phải dè chừng luồng xe phóng nhanh kèm hiệu ứng thoát hiểm sát sạt (*Close Call*)!
 

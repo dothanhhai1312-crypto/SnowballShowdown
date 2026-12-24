@@ -439,3 +439,7 @@
   - `npm.cmd test`: **32/32 đạt** (`436 ms`, thêm test `v11` kiểm tra tốc độ xe nhanh, tắt `hop`, và phát `nearMiss`).
   - `npm.cmd run build`: sạch (`1.94 s`, `31 modules`, **`0` ký tự tiếng Việt** sót).
   - Đóng gói lại [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`239,849` bytes, chuẩn POSIX `/`).
+
+## 2026-12-24 — Nâng cấp v11.1: Tăng gấp đôi mật độ giao thông Midtown (54 → 114 xe nhanh)
+- Mở rộng 7 tuyến đường không chồng lấn từ `54` → **`114` xe** (`49 taxi`, `25 sedan`, `10 plow`, `21 truck`, `9 holiday_truck`), riêng tuyến `route_upper_midtown` trước Central Park South tăng lên `19` xe.
+- Bổ sung phanh khẩn cấp (`stopForCar === 2`, rate `85.0`) và nâng tầm nhìn xe (`175 m` trên 3D, `200 m` trên mini-map) để **0 va chạm chồng lấn cùng tuyến trong 60 giây** ở tốc độ cao.
