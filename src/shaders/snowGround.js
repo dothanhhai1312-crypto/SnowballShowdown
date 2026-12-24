@@ -64,6 +64,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uFogDensity;
   uniform vec3 uFogColor;
   uniform vec3 uMoonDir;
+  uniform vec3 uBallPos;
+  uniform float uBallRadius;
 
   uniform vec3 uLampPositions[8];
   uniform vec3 uLampColors[8];
@@ -198,11 +200,20 @@ const FRAGMENT_SHADER = /* glsl */ `
       albedo = mix(albedo, saltAlbedo, saltMask * 0.92);
     }
 
-    // Subtle carved skate-arc etching on frozen ice rinks
+    // Subtle carved skate-arc etching + deep sub-surface cyan frost veins on frozen ice rinks
     float skateEtch = 0.0;
     if (rinkMask > 0.01) {
       skateEtch = smoothstep(0.72, 0.96, noise2(wxz * vec2(2.8, 5.4) + vec2(driftLarge * 2.2, 0.0)));
+      float subVein = smoothstep(0.55, 0.92, fbm(wxz * 0.65 + vec2(driftLarge * 0.8, -driftLarge * 0.5)));
+      vec3 deepIce = mix(albedo * vec3(0.78, 0.94, 1.18), vec3(0.32, 0.72, 0.98), subVein * 0.45);
+      albedo = mix(albedo, deepIce, rinkMask * 0.65);
       albedo = mix(albedo, albedo * vec3(1.18, 1.24, 1.32), skateEtch * rinkMask * 0.55);
+    }
+
+    // Animated downhill winter-energy shimmer wave on Sled Boost Ramps
+    if (accentMask > 0.02) {
+      float rampWave = smoothstep(0.58, 0.98, sin(wxz.y * 1.15 - uTime * 5.2 + driftLarge * 1.2));
+      albedo += vec3(0.18, 0.52, 0.72) * rampWave * accentMask * 0.35;
     }
 
     // Darker blue-shadowed recessed trail groove with crisp pushed-snow rim lip
@@ -281,8 +292,20 @@ const FRAGMENT_SHADER = /* glsl */ `
       // Glossy amber sheen on frozen rinks, wet slush, and compacted snowball tracks
       float trackSheen = pow(max(dot(N, H), 0.0), 28.0) * grooveAO * atten * 0.22;
       float wetSheen = pow(max(dot(N, H), 0.0), mix(24.0, 68.0, rinkMask)) * glossAmt * atten * 0.85;
-      sparkle += lc * (trackSheen + wetSheen);
+      // Elongated anisotropic amber streetlight reflection streaks across wet Manhattan asphalt
+      float roadStreak = roadMask * pow(max(dot(N, normalize(vec3(L.x, L.y * 0.45, L.z) + V)), 0.0), 18.0) * atten * 0.55;
+      sparkle += lc * (trackSheen + wetSheen + roadStreak);
     }
+
+    // Real-time soft contact & airborne drop shadow directly beneath the snowball
+    float airLift = max(0.0, uBallPos.y - vWorldPos.y - uBallRadius);
+    vec2 ballDeltaXZ = vWorldPos.xz - uBallPos.xz;
+    float shadowRad = max(0.28, uBallRadius * (1.06 + min(airLift, 3.0) * 0.14));
+    float shadowDist = length(ballDeltaXZ) / shadowRad;
+    float shadowCore = (1.0 - smoothstep(0.18, 1.05, shadowDist));
+    float shadowFade = 1.0 / (1.0 + airLift * 0.52);
+    float shadowStrength = shadowCore * shadowCore * 0.56 * shadowFade;
+    lighting *= (1.0 - shadowStrength);
 
     // Smoothly dissolve outer perimeter beyond Manhattan island into endless nocturnal blizzard void
     float voidX = smoothstep(206.0, 234.0, abs(vWorldPos.x));
@@ -343,6 +366,8 @@ export function createSnowGroundMaterial(
       uFogDensity: { value: fogDensity },
       uFogColor: { value: new THREE.Color(fogColor) },
       uMoonDir: { value: new THREE.Vector3(-0.42, 0.78, -0.46).normalize() },
+      uBallPos: { value: new THREE.Vector3(0, 0.42, -214) },
+      uBallRadius: { value: 0.42 },
       uLampPositions: { value: lampPositions },
       uLampColors: { value: lampColors },
       uLampCount: { value: 0 }
@@ -367,7 +392,9 @@ export function updateSnowGroundUniforms(
     trailSize,
     lamps = [],
     windStrength = 0,
-    fogDensity = 0.0092
+    fogDensity = 0.0092,
+    ballPos,
+    ballRadius
   } = {}
 ) {
   if (!material || !material.uniforms) return;
@@ -379,6 +406,12 @@ export function updateSnowGroundUniforms(
   }
   u.uWindStrength.value = windStrength;
   u.uFogDensity.value = fogDensity;
+  if (ballPos && u.uBallPos) {
+    u.uBallPos.value.set(ballPos.x ?? 0, ballPos.y ?? 0.42, ballPos.z ?? -214);
+  }
+  if (ballRadius !== undefined && u.uBallRadius) {
+    u.uBallRadius.value = Math.max(0.15, ballRadius);
+  }
 
   const count = Math.min(Array.isArray(lamps) ? lamps.length : 0, MAX_GROUND_LAMPS);
   u.uLampCount.value = count;

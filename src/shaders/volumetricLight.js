@@ -102,15 +102,40 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Subtle hotspot near the lamp bulb / headlight lens
     float bulbBoost = pow(t, 5.0) * topCapFade * mix(0.9, 1.4, uIsHeadlight);
 
+    // Delicate drifting golden bokeh snow-motes sparkling inside the beam volume
+    float moteGlow = 0.0;
+    vec2 moteFlow = vec2(windDrift.x * 0.42 + 0.05, 0.36 + breezeFactor * 0.25) * uTime;
+    vec2 moteUvA = vUv * vec2(10.0, 5.5) - moteFlow;
+    vec2 mCellA = floor(moteUvA);
+    vec2 mFracA = fract(moteUvA);
+    float mRndA = hash21(mCellA);
+    vec2 mCenterA = vec2(0.22 + 0.56 * hash21(mCellA + vec2(3.7, 1.9)), 0.22 + 0.56 * hash21(mCellA + vec2(9.1, 4.3)));
+    float mDistA = length(mFracA - mCenterA);
+    float mTwinkleA = 0.55 + 0.45 * sin(uTime * (3.2 + mRndA * 4.5) + mRndA * 31.4);
+    float mDotA = (1.0 - smoothstep(0.04, 0.22, mDistA)) * step(0.68, mRndA) * mTwinkleA;
+
+    vec2 moteUvB = vUv * vec2(16.0, 8.5) - moteFlow * 1.45 + vec2(4.2, 2.7);
+    vec2 mCellB = floor(moteUvB);
+    vec2 mFracB = fract(moteUvB);
+    float mRndB = hash21(mCellB);
+    vec2 mCenterB = vec2(0.22 + 0.56 * hash21(mCellB + vec2(5.3, 2.8)), 0.22 + 0.56 * hash21(mCellB + vec2(11.7, 6.1)));
+    float mDistB = length(mFracB - mCenterB);
+    float mTwinkleB = 0.5 + 0.5 * sin(uTime * (4.1 + mRndB * 5.0) + mRndB * 47.1);
+    float mDotB = (1.0 - smoothstep(0.03, 0.19, mDistB)) * step(0.76, mRndB) * mTwinkleB;
+
+    moteGlow = (mDotA * 0.72 + mDotB * 0.56) * edgeFade * axialFalloff * 1.65;
+
     // Gentle fade when camera is right next to/inside the cone
     float nearCamFade = smoothstep(0.35, 2.2, camDist);
 
     // Warm-to-slightly-cooler beam core tint for crisp HDR bloom pickup
     vec3 coreTint = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.98, 0.94), uIsHeadlight);
+    vec3 moteTint = mix(vec3(1.0, 0.86, 0.52), vec3(1.0, 0.95, 0.82), uIsHeadlight);
     vec3 beamColor = mix(uColor, uColor * coreTint * 1.35, clamp(coreGlow + bulbBoost * 0.6, 0.0, 1.0));
     beamColor *= mix(1.05, 1.35, uIsHeadlight);
+    beamColor += moteTint * moteGlow * 0.85;
 
-    float density = (edgeFade + coreGlow) * axialFalloff * blizzardStreaks + bulbBoost * edgeFade * 0.55;
+    float density = (edgeFade + coreGlow) * axialFalloff * blizzardStreaks + bulbBoost * edgeFade * 0.55 + moteGlow * 0.45;
     float alpha = clamp(density * uOpacity * nearCamFade, 0.0, 1.0);
 
     gl_FragColor = vec4(beamColor, alpha);

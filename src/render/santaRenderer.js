@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../sim/config.js';
+import { createMagicSparkleMaterial, updateMagicSparkleUniforms } from '../shaders/santaMagic.js';
 
 const MAX_STARDUST = 96;
 
@@ -224,10 +225,25 @@ export class SantaRenderer {
       scaleRoot.add(rib);
     }
 
-    // Warm golden sleigh lantern hanging at rear.
+    // Warm golden sleigh lantern hanging at rear + additive magical starburst shimmer halo!
     const sleighGlow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), goldMat);
     sleighGlow.position.set(0, 2.92, -2.18);
     scaleRoot.add(sleighGlow);
+
+    this._sleighMagicMat = createMagicSparkleMaterial({ colorA: 0xffe08a, colorB: 0x5ef7c2 });
+    const sleighAuraGeo = new THREE.PlaneGeometry(7.2, 7.2);
+    sleighAuraGeo.rotateX(-Math.PI / 2);
+    const sleighAura = new THREE.Mesh(sleighAuraGeo, this._sleighMagicMat);
+    sleighAura.position.set(0, 0.22, 1.4);
+    scaleRoot.add(sleighAura);
+
+    const lanternHaloGeo = new THREE.PlaneGeometry(3.4, 3.4);
+    const lanternHaloA = new THREE.Mesh(lanternHaloGeo, this._sleighMagicMat);
+    lanternHaloA.position.set(0, 2.92, -2.18);
+    const lanternHaloB = new THREE.Mesh(lanternHaloGeo, this._sleighMagicMat);
+    lanternHaloB.position.set(0, 2.92, -2.18);
+    lanternHaloB.rotation.y = Math.PI / 2;
+    scaleRoot.add(lanternHaloA, lanternHaloB);
 
     // Santa Claus figure with fur-trimmed coat, gold buckle, rosy cheeks, fluffy beard & waving arm!
     const santa = new THREE.Group();
@@ -496,6 +512,9 @@ export class SantaRenderer {
     this._chuteGeo = new THREE.SphereGeometry(1.15, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
     this._groundHaloGeo = new THREE.RingGeometry(0.72, 1.42, 28);
     this._groundHaloGeo.rotateX(-Math.PI / 2);
+    this._giftMagicGeo = new THREE.PlaneGeometry(3.2, 3.2);
+    this._giftMagicGeo.rotateX(-Math.PI / 2);
+    this._giftMagicMat = createMagicSparkleMaterial({ colorA: 0xffe08a, colorB: 0x5ef7c2 });
 
     // Subtle delicate twinkling sparkle points floating around landed gifts (replaces thick cylinder beam!).
     const sparkleCount = 12;
@@ -607,7 +626,7 @@ export class SantaRenderer {
     }
     group.add(chuteGroup);
 
-    // Delicate twinkling sparkles + soft pulsing ground halo shown once landed!
+    // Delicate twinkling sparkles + soft pulsing ground halo + magic starburst disc shown once landed!
     const sparkles = new THREE.Points(this._sparkleGeo, this._sparkleMat);
     sparkles.visible = false;
     group.add(sparkles);
@@ -617,8 +636,13 @@ export class SantaRenderer {
     halo.visible = false;
     group.add(halo);
 
+    const magicDisc = new THREE.Mesh(this._giftMagicGeo, this._giftMagicMat);
+    magicDisc.position.y = 0.1;
+    magicDisc.visible = false;
+    group.add(magicDisc);
+
     this.root.add(group);
-    return { group, chuteGroup, sparkles, halo, boxMat };
+    return { group, chuteGroup, sparkles, halo, magicDisc, boxMat };
   }
 
   _spawnStardust(x, y, z) {
@@ -705,6 +729,12 @@ export class SantaRenderer {
     if (this._sparkleMat) {
       this._sparkleMat.uniforms.uTime.value = this._time;
     }
+    if (this._sleighMagicMat) {
+      updateMagicSparkleUniforms(this._sleighMagicMat, { time: this._time });
+    }
+    if (this._giftMagicMat) {
+      updateMagicSparkleUniforms(this._giftMagicMat, { time: this._time });
+    }
 
     // Update stardust particles.
     let dustDirty = false;
@@ -745,6 +775,7 @@ export class SantaRenderer {
       entry.chuteGroup.visible = isFalling;
       entry.sparkles.visible = isLanded;
       entry.halo.visible = isLanded;
+      entry.magicDisc.visible = isLanded;
 
       if (isFalling) {
         entry.group.rotation.z = Math.sin(this._time * 2.6 + (g.swayPhase || 0)) * 0.16;
@@ -804,6 +835,8 @@ export class SantaRenderer {
     this._sparkleGeo.dispose();
     this._sparkleMat.dispose();
     this._groundHaloGeo.dispose();
+    this._giftMagicGeo.dispose();
+    this._giftMagicMat.dispose();
     this._giftGoldMat.dispose();
     this._chuteMat.dispose();
     this._stringMat.dispose();

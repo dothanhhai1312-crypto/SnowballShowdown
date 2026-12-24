@@ -3,6 +3,15 @@ import { createVolumetricConeMaterial, updateVolumetricUniforms } from '../shade
 import { createSnowGroundMaterial, updateSnowGroundUniforms } from '../shaders/snowGround.js';
 import { createSteamPlumeMaterial } from '../shaders/blizzardParticles.js';
 import { createBillboardMaterial, updateBillboardUniforms } from '../shaders/nycBillboard.js';
+import { createSkyscraperWindowMaterial, updateSkyscraperWindowUniforms } from '../shaders/buildingGlass.js';
+import { createMagicSparkleMaterial, updateMagicSparkleUniforms } from '../shaders/santaMagic.js';
+import { createEdibleRingMaterial, updateEdibleRingUniforms } from '../shaders/edibleRing.js';
+import {
+  createLampHaloMaterial,
+  updateLampHaloUniforms,
+  createStatueAuraMaterial,
+  updateStatueAuraUniforms,
+} from '../shaders/festiveGlow.js';
 import { CONFIG } from '../sim/config.js';
 
 const MAX_POINT_LIGHTS = 8;
@@ -1331,6 +1340,7 @@ export class WorldRenderer {
     this._lastPropCullZ = Infinity;
     this.vehicleEntries = new Map();
     this.billboardMats = [];
+    this.skyscraperWindowMats = [];
     this.lampRecords = [];
     this.lampConePool = [];
     this._topLamps = [];
@@ -1340,6 +1350,7 @@ export class WorldRenderer {
     this._empireBeacon = null;
     this._treeOrnamentMesh = null;
     this._treeStarMesh = null;
+    this._treeStarHaloMat = null;
 
     this._initSharedResources();
     this._initLightAndConePools();
@@ -1354,21 +1365,36 @@ export class WorldRenderer {
 
     this.facadeTextures = new Map();
     this.facadeMats = new Map();
+    this.skyscraperWindowMats = [];
     const styles = ['artdeco', 'limestone', 'glass', 'brownstone', 'brick'];
     for (const style of styles) {
       const variants = [];
       for (let v = 0; v < 2; v++) {
-        const tex = createBuildingFacadeTexture(v, style);
-        this.facadeTextures.set(`${style}_${v}`, tex);
-        const mat = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: style === 'glass' ? 0.38 : 0.8,
-          metalness: style === 'glass' ? 0.55 : 0.08,
-          emissiveMap: tex,
-          emissive: new THREE.Color(0xffffff),
-          emissiveIntensity: style === 'glass' ? 0.62 : 0.54,
-        });
-        variants.push(mat);
+        if (style === 'glass' || style === 'artdeco') {
+          const tint =
+            style === 'glass'
+              ? v === 0 ? 0x162640 : 0x1e3252
+              : v === 0 ? 0x2d2c3a : 0x3b3642;
+          const mat = createSkyscraperWindowMaterial({
+            style,
+            tint,
+            seed: v * 17.3 + (style === 'artdeco' ? 41.7 : 3.1),
+          });
+          this.skyscraperWindowMats.push(mat);
+          variants.push(mat);
+        } else {
+          const tex = createBuildingFacadeTexture(v, style);
+          this.facadeTextures.set(`${style}_${v}`, tex);
+          const mat = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: 0.8,
+            metalness: 0.08,
+            emissiveMap: tex,
+            emissive: new THREE.Color(0xffffff),
+            emissiveIntensity: 0.54,
+          });
+          variants.push(mat);
+        }
       }
       this.facadeMats.set(style, variants);
     }
@@ -1453,19 +1479,21 @@ export class WorldRenderer {
       this.lampConePool.push(cone);
     }
 
-    // Single InstancedMesh pool (1 draw call!) for Tasty Planet-style glowing edible ground rings.
-    this.edibleRingGeo = new THREE.RingGeometry(0.76, 1.0, 24);
+    // Camera-facing anamorphic starburst halos for pooled nearby streetlamps.
+    this.lampHaloGeo = new THREE.PlaneGeometry(1, 1);
+    this.lampHaloMat = createLampHaloMaterial({ color: 0xffbd5c, opacity: 0.56, size: 2.8 });
+    this.lampHaloPool = [];
+    for (let i = 0; i < MAX_LAMP_CONES; i++) {
+      const halo = new THREE.Mesh(this.lampHaloGeo, this.lampHaloMat);
+      halo.visible = false;
+      this.root.add(halo);
+      this.lampHaloPool.push(halo);
+    }
+
+    // Single InstancedMesh pool (1 draw call!) for rotating crystalline GLSL edible ground rings.
+    this.edibleRingGeo = new THREE.RingGeometry(0.76, 1.0, 28);
     this.edibleRingGeo.rotateX(-Math.PI / 2);
-    this.edibleRingMat = new THREE.MeshBasicMaterial({
-      color: 0x7ef7c9,
-      transparent: true,
-      opacity: 0.58,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-    });
+    this.edibleRingMat = createEdibleRingMaterial();
     this.edibleRingsInst = new THREE.InstancedMesh(this.edibleRingGeo, this.edibleRingMat, MAX_EDIBLE_RINGS);
     this.edibleRingsInst.frustumCulled = false;
     this.edibleRingsInst.count = 0;
@@ -2079,6 +2107,17 @@ export class WorldRenderer {
     this._treeStarMesh.position.y = 19.2;
     treeGroup.add(this._treeStarMesh);
 
+    // Additive starburst/stardust magic halo around Rockefeller Tree's star!
+    const starHaloGeo = new THREE.PlaneGeometry(8.8, 8.8);
+    this._treeStarHaloMat = createMagicSparkleMaterial({ colorA: 0xffe08a, colorB: 0x5ef7c2 });
+    this.disposableGeos.push(starHaloGeo);
+    const starHaloA = new THREE.Mesh(starHaloGeo, this._treeStarHaloMat);
+    starHaloA.position.y = 19.2;
+    const starHaloB = new THREE.Mesh(starHaloGeo, this._treeStarHaloMat);
+    starHaloB.position.y = 19.2;
+    starHaloB.rotation.y = Math.PI / 2;
+    treeGroup.add(starHaloA, starHaloB);
+
     // Subtle Rockefeller warm golden ice-rink border balustrade.
     const railMat = new THREE.MeshStandardMaterial({
       color: 0xd4a44a,
@@ -2365,14 +2404,10 @@ export class WorldRenderer {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0xffdf85,
-      transparent: true,
-      opacity: 0.38,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
+    if (!this.statueAuraMat) {
+      this.statueAuraMat = createStatueAuraMaterial();
+    }
+    const haloMat = this.statueAuraMat;
     this.disposableMats.push(
       stoneMat,
       stoneDarkMat,
@@ -2385,8 +2420,7 @@ export class WorldRenderer {
       libertyMat,
       snowMat,
       flameMat,
-      flameHaloMat,
-      haloMat
+      flameHaloMat
     );
 
     const addPedestal = (group, rBase, hBase) => {
@@ -2423,7 +2457,7 @@ export class WorldRenderer {
                   : 1.05;
       addPedestal(group, baseR, baseH);
 
-      const haloGeo = new THREE.RingGeometry(baseR * 1.1, baseR * 1.85, 28);
+      const haloGeo = new THREE.PlaneGeometry(baseR * 4.4, baseR * 4.4);
       haloGeo.rotateX(-Math.PI / 2);
       this.disposableGeos.push(haloGeo);
       const halo = new THREE.Mesh(haloGeo, haloMat);
@@ -3668,12 +3702,16 @@ export class WorldRenderer {
 
     for (let i = 0; i < MAX_LAMP_CONES; i++) {
       const cone = this.lampConePool[i];
+      const halo = this.lampHaloPool[i];
       if (i < topLamps.length) {
         const l = topLamps[i];
         cone.position.set(l.x, l.y + 0.08, l.z);
         cone.visible = true;
+        halo.position.set(l.x, l.y + 0.05, l.z);
+        halo.visible = true;
       } else {
         cone.visible = false;
+        halo.visible = false;
       }
     }
 
@@ -3753,6 +3791,9 @@ export class WorldRenderer {
       this._treeStarMesh.rotation.y = t * 0.65;
       this._treeStarMesh.scale.setScalar(0.92 + Math.sin(t * 3.8) * 0.14);
     }
+    if (this._treeStarHaloMat) {
+      updateMagicSparkleUniforms(this._treeStarHaloMat, { time: t });
+    }
     for (let i = 0; i < this.billboardMats.length; i++) {
       updateBillboardUniforms(this.billboardMats[i], { time: t });
     }
@@ -3763,6 +3804,13 @@ export class WorldRenderer {
     const windX = (wind.dirX || 0) * effectiveWind;
     const windZ = (wind.dirZ || 0) * effectiveWind;
 
+    for (let i = 0; i < this.skyscraperWindowMats.length; i++) {
+      updateSkyscraperWindowUniforms(this.skyscraperWindowMats[i], {
+        time: t,
+        windStrength: effectiveWind,
+      });
+    }
+
     updateSnowGroundUniforms(this.snowGroundMat, {
       time: t,
       trailCenterX: this.trailMap.centerX,
@@ -3771,7 +3819,17 @@ export class WorldRenderer {
       lamps: nearestLamps,
       windStrength: effectiveWind,
       fogDensity: 0.0092,
+      ballPos: ball,
+      ballRadius: ball.radius,
     });
+
+    updateLampHaloUniforms(this.lampHaloMat, {
+      time: t,
+      windStrength: effectiveWind,
+    });
+    if (this.statueAuraMat) {
+      updateStatueAuraUniforms(this.statueAuraMat, { time: t });
+    }
 
     updateVolumetricUniforms(this.lampConeMat, {
       time: t,
@@ -3800,7 +3858,7 @@ export class WorldRenderer {
     const bz = ball.z;
     const r = ball.radius;
     const pulse = 0.94 + Math.sin(t * 5.2) * 0.07;
-    this.edibleRingMat.opacity = 0.44 + Math.sin(t * 5.2) * 0.14;
+    updateEdibleRingUniforms(this.edibleRingMat, { time: t });
 
     let count = 0;
     _tmpQuat.identity();
@@ -3897,6 +3955,10 @@ export class WorldRenderer {
     this._empireBeacon = null;
     this._treeOrnamentMesh = null;
     this._treeStarMesh = null;
+    if (this._treeStarHaloMat) {
+      this._treeStarHaloMat.dispose();
+      this._treeStarHaloMat = null;
+    }
     this._built = false;
 
     for (const entry of this.vehicleEntries.values()) {
@@ -3976,6 +4038,7 @@ export class WorldRenderer {
     this.snowGroundMat.dispose();
     for (const tex of this.facadeTextures.values()) tex.dispose();
     for (const arr of this.facadeMats.values()) arr.forEach((m) => m.dispose());
+    this.skyscraperWindowMats = [];
     this.grateTex.dispose();
     this.grateMat.dispose();
     this.roofSnowMat.dispose();
@@ -3991,6 +4054,9 @@ export class WorldRenderer {
     this.steamConeGeo.dispose();
     if (this.edibleRingGeo) this.edibleRingGeo.dispose();
     if (this.edibleRingMat) this.edibleRingMat.dispose();
+    if (this.lampHaloGeo) this.lampHaloGeo.dispose();
+    if (this.lampHaloMat) this.lampHaloMat.dispose();
+    if (this.statueAuraMat) this.statueAuraMat.dispose();
     for (const m of this.neonMatCache.values()) {
       if (m.map) m.map.dispose();
       m.dispose();

@@ -400,3 +400,23 @@
   - `node tests/botBalance.mjs`: chạy sạch (bot vẫn tuân thủ đầu vào hợp pháp).
   - `npm.cmd run build` & đóng gói lại `builds/frostpaw-roll-itch.zip` (100% tiếng Anh, offline, chuẩn POSIX `/`).
 - **Việc còn lại:** Tải `builds/frostpaw-roll-itch.zip` mới nhất lên `https://itch.io/game/edit/5734456` để thay bản `.zip` cũ trước hạn chót **22:00**!
+
+## 2026-12-24 — Nâng cấp v10: Ultra Shader Showcase (Swarm Gemini Helium High)
+- Phối hợp song song `@shader-dev`, `@render-dev`, `@verifier` bổ sung **5 custom GLSL shader mới** và nâng cấp **4 shader hiện có** (+ vòng thăng bằng GLSL trên `mouseRig.js`):
+  - **Mới — [winterSky.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/winterSky.js):** Vòm trời đêm Manhattan có **Aurora Borealis** xanh ngọc/cyan/tím nhạt uốn lượn, sao lấp lánh 2 lớp, mây trôi ánh trăng và mặt trăng mùa đông có quầng băng đa vòng.
+  - **Mới — [edibleRing.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/edibleRing.js):** Vòng tinh thể xoay đứt nét tương thích `InstancedMesh` (`#ifdef USE_INSTANCING`) chuyển sắc bạc hà ↔ vàng kim quanh đồ hấp thụ được.
+  - **Mới — [festiveGlow.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/festiveGlow.js):** Hào quang **6 tia anamorphic starburst** hướng camera cho đèn phố pooled & vòng gợn ánh sáng cực quang dưới chân 7 bức tượng khám phá.
+  - **Mới — [buildingGlass.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/buildingGlass.js):** Shader mặt tiền tòa nhà `glass` & `artdeco` theo tọa độ thế giới (`vWorldPos`) — ô cửa sổ sắc nét bất kể chiều cao, lấp lánh ánh vàng/màn hình xanh, phản xạ Fresnel cực quang & viền tuyết phủ.
+  - **Mới — [santaMagic.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/santaMagic.js):** Hào quang bụi sao 4/8 tia xoay ngược cho đỉnh sao cây thông Rockefeller, xe trượt Ông già Noel & quà đã đáp đất.
+  - **Nâng cấp — [snowball.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/snowball.js), [snowGround.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/snowGround.js), [volumetricLight.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/volumetricLight.js), [postProcess.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/postProcess.js) & [mouseRig.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/render/mouseRig.js):**
+    - Tán sắc băng ánh ngọc Fresnel, viền năng lượng khi `Shift` Scurry Sprint & sóng băng lan lên cầu tuyết khi tiếp đất.
+    - Bóng đổ mềm tiếp xúc/bay trên không ngay dưới cầu tuyết, phản xạ đèn đường kéo dài trên mặt nhựa ướt, vân băng xanh dưới sân trượt & sóng ánh sáng trên dốc tuyết tăng tốc.
+    - Bokeh hạt tuyết vàng lấp lánh trong nón đèn thể tích & đèn pha xe; dual-stride Gaussian bloom (`1.25 / 2.85`) + quang sai màu nhẹ chỉ khi chạy nước rút/boost dốc (**0** đường nứt Voronoi).
+    - Vòng thăng bằng dưới chân chuột nâng cấp sang GLSL tùy biến (xung frost xoay, chuyển sắc cyan → amber → red).
+- **Kiểm thử & Đóng gói v10 (`@verifier`):**
+  - `node --check`: **16/16 đạt** toàn bộ `src/shaders/*.js` và `src/render/*.js`.
+  - `npm.cmd test`: **32/32 đạt** (`507 ms`).
+  - `npm.cmd run build`: **dist/ sạch** (`2.22 s`, **`0` ký tự tiếng Việt** trong `dist/assets/*.js`).
+  - Headless Chrome trên `dist/` (`1280×720`): **0 console error/warning, 0 page error, 0 lỗi WebGL/GLSL**; đã xác nhận ảnh thực tế `v10_nyc_aurora_vista.png` & `v10_gameplay_action.png`.
+  - Đóng gói lại [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`237,561` bytes, chuẩn POSIX `/`).
+- **Việc còn lại:** Tải `builds/frostpaw-roll-itch.zip` mới nhất lên `https://itch.io/game/edit/5734456` trước hạn chót **22:00**!

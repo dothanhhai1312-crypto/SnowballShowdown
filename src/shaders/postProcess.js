@@ -68,6 +68,7 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
   uniform float uWindStrength;
   uniform float uWindWarning;
   uniform float uEdgeWhiteout;
+  uniform float uSprintChroma;
 
   varying vec2 vUv;
 
@@ -134,6 +135,16 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
       sceneColor = acc / wSum;
     } else {
       sceneColor = texture2D(tScene, vUv).rgb;
+    }
+
+    // Subtle radial chromatic aberration ONLY during Scurry Sprint / Ramp Boost
+    float chroma = clamp(uSprintChroma, 0.0, 1.0);
+    if (chroma > 0.01) {
+      float cAmt = chroma * 0.0042 * smoothstep(0.16, 0.88, radialDist);
+      vec2 cOff = centered * cAmt;
+      float rS = texture2D(tScene, clamp(vUv + cOff, vec2(0.001), vec2(0.999))).r;
+      float bS = texture2D(tScene, clamp(vUv - cOff, vec2(0.001), vec2(0.999))).b;
+      sceneColor = vec3(rS, sceneColor.g, bS);
     }
 
     // 2. Lush warm amber/neon/headlight bloom
@@ -309,7 +320,8 @@ export function createPostProcessor(renderer, width, height) {
       uScreenWind: { value: new THREE.Vector2(0, 0) },
       uWindStrength: { value: 0 },
       uWindWarning: { value: 0 },
-      uEdgeWhiteout: { value: 0 }
+      uEdgeWhiteout: { value: 0 },
+      uSprintChroma: { value: 0 }
     },
     vertexShader: FULLSCREEN_VERTEX,
     fragmentShader: COMPOSITE_FRAGMENT,
@@ -349,7 +361,8 @@ export function createPostProcessor(renderer, width, height) {
       screenWindY = 0,
       windStrength = 0,
       windWarning = 0,
-      edgeWhiteout = 0
+      edgeWhiteout = 0,
+      sprintChroma = 0
     } = {}
   ) {
     const prevTarget = renderer.getRenderTarget();
@@ -366,16 +379,26 @@ export function createPostProcessor(renderer, width, height) {
     renderer.clear();
     renderer.render(quadScene, orthoCam);
 
-    // Pass 3 & 4: Single quarter-res separable H+V Gaussian blur (rtA -> rtB -> rtA)
+    // Pass 3 & 4: Dual-stride quarter-res separable H+V Gaussian blur (tight halo + wide dreamy halation)
     quadMesh.material = blurMat;
 
     blurMat.uniforms.tInput.value = rtA.texture;
-    blurMat.uniforms.uDirection.value.set(1.45 / bloomW, 0);
+    blurMat.uniforms.uDirection.value.set(1.25 / bloomW, 0);
     renderer.setRenderTarget(rtB);
     renderer.render(quadScene, orthoCam);
 
     blurMat.uniforms.tInput.value = rtB.texture;
-    blurMat.uniforms.uDirection.value.set(0, 1.45 / bloomH);
+    blurMat.uniforms.uDirection.value.set(0, 1.25 / bloomH);
+    renderer.setRenderTarget(rtA);
+    renderer.render(quadScene, orthoCam);
+
+    blurMat.uniforms.tInput.value = rtA.texture;
+    blurMat.uniforms.uDirection.value.set(2.85 / bloomW, 0);
+    renderer.setRenderTarget(rtB);
+    renderer.render(quadScene, orthoCam);
+
+    blurMat.uniforms.tInput.value = rtB.texture;
+    blurMat.uniforms.uDirection.value.set(0, 2.85 / bloomH);
     renderer.setRenderTarget(rtA);
     renderer.render(quadScene, orthoCam);
 
@@ -390,6 +413,9 @@ export function createPostProcessor(renderer, width, height) {
     compositeMat.uniforms.uWindStrength.value = THREE.MathUtils.clamp(windStrength, 0, 1);
     compositeMat.uniforms.uWindWarning.value = THREE.MathUtils.clamp(windWarning, 0, 1);
     compositeMat.uniforms.uEdgeWhiteout.value = THREE.MathUtils.clamp(edgeWhiteout, 0, 1);
+    if (compositeMat.uniforms.uSprintChroma) {
+      compositeMat.uniforms.uSprintChroma.value = THREE.MathUtils.clamp(sprintChroma, 0, 1);
+    }
 
     quadMesh.material = compositeMat;
     renderer.setRenderTarget(prevTarget);

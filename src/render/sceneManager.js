@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSnowballMaterial, updateSnowballUniforms } from '../shaders/snowball.js';
 import { createBlizzardPoints, createGroundDriftPoints } from '../shaders/blizzardParticles.js';
 import { createPostProcessor } from '../shaders/postProcess.js';
+import { createWinterSkyMaterial, updateWinterSkyUniforms } from '../shaders/winterSky.js';
 import { TrailMap } from './trailMap.js';
 import { MouseRig } from './mouseRig.js';
 import { WorldRenderer, buildPropMesh } from './worldRenderer.js';
@@ -86,6 +87,7 @@ export class SceneManager {
     this._pickupPop = 0;
     this._squashY = 0;
     this._squashVel = 0;
+    this._landPulse = 0;
     this._fleeSprayTimer = 0;
     this._stuckMeshes = new Map();
     this._firstFrame = true;
@@ -102,44 +104,10 @@ export class SceneManager {
     this.moonLight.position.set(-45, 72, -35);
     this.scene.add(this.moonLight);
 
-    // Subtle twilight gradient sky dome sized generously for the 500m Midtown vista.
-    const skyGeo = new THREE.SphereGeometry(420, 28, 18);
-    const skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {
-        uTopColor: { value: new THREE.Color(0x050a18) },
-        uMidColor: { value: new THREE.Color(0x0d1d38) },
-        uHorizonColor: { value: new THREE.Color(0x1f3252) },
-        uCityGlow: { value: new THREE.Color(0x4a312c) },
-      },
-      vertexShader: /* glsl */ `
-        varying vec3 vWorldDir;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldDir = normalize(position);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uTopColor;
-        uniform vec3 uMidColor;
-        uniform vec3 uHorizonColor;
-        uniform vec3 uCityGlow;
-        varying vec3 vWorldDir;
-        void main() {
-          float h = clamp(vWorldDir.y, 0.0, 1.0);
-          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.25, h));
-          col = mix(col, uTopColor, smoothstep(0.20, 0.85, h));
-          // Faint warm amber light-pollution glow rising off Midtown Manhattan (+Z horizon)
-          float southGlow = smoothstep(-0.2, 0.9, vWorldDir.z) * (1.0 - smoothstep(0.0, 0.28, h));
-          col += uCityGlow * southGlow * 0.42;
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
+    // Custom GLSL winter sky dome with animated Aurora Borealis, stars, clouds & ice-halo moon.
+    const skyGeo = new THREE.SphereGeometry(420, 32, 20);
+    this.skyMat = createWinterSkyMaterial();
+    this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
     this.scene.add(this.skyDome);
   }
 
@@ -437,6 +405,7 @@ export class SceneManager {
           const imp = ev.impact || 0.5;
           this._squashY = -Math.min(0.26, 0.14 + imp * 0.14);
           this._squashVel = 0;
+          this._landPulse = 1.0;
           this._shakeAmount = Math.max(this._shakeAmount, 0.05 + imp * 0.08);
           this._spawnBurst(ball.x, ball.y - ball.radius * 0.88, ball.z, 24, {
             speed: 3.8 + imp * 2.0,
@@ -604,6 +573,7 @@ export class SceneManager {
     this.snowballMesh.scale.set(sx, sy, sx);
     this._syncStuckDebris(sim, b.radius);
 
+    this._landPulse = Math.max(0, this._landPulse - safeDt * 2.8);
     const primaryLamp = nearestLamps.length > 0 ? nearestLamps[0] : { x: b.x + 5, y: 6.5, z: b.z + 3, color: 0xffb347 };
     updateSnowballUniforms(this.snowballMat, {
       time: sim.time,
@@ -611,6 +581,9 @@ export class SceneManager {
       wetness: THREE.MathUtils.clamp(b.wetness ?? 0, 0, 1),
       lampPos: primaryLamp,
       ballRadius: b.radius,
+      sprintLevel: b.sprintLevel || 0,
+      landPulse: this._landPulse,
+      airHeight: b.airHeight || 0,
     });
 
     // 4. Update cozy 3D mouse rig with 2nd-order balance arrow & brace/crouch animation.
@@ -706,6 +679,10 @@ export class SceneManager {
     const effWindMag = Math.max(windStr, windWarn * 0.42);
     const effWindX = wnx * effWindMag;
     const effWindZ = wnz * effWindMag;
+    updateWinterSkyUniforms(this.skyMat, {
+      time: sim.time,
+      windStrength: effWindMag,
+    });
     this.blizzard.update({
       time: sim.time,
       dt: safeDt,
@@ -816,7 +793,12 @@ export class SceneManager {
     this._smoothedFrost += (targetFrost - this._smoothedFrost) * stormSmoothRate;
     const finalFrost = this._smoothedFrost < 0.005 ? 0.0 : this._smoothedFrost;
     const speedBlur = THREE.MathUtils.clamp((speed - 5.8) / 15.0, 0, 0.65);
-    const bloomStrength = 0.46 + windStr * 0.05 + this._shatterFlash * 0.25;
+    const bloomStrength = 0.52 + windStr * 0.06 + this._shatterFlash * 0.25;
+    const sprintChroma = THREE.MathUtils.clamp(
+      (b.sprintLevel || 0) * 0.65 + ((sim.rampBoostTimer || 0) > 0 ? 0.55 : 0),
+      0,
+      1
+    );
 
     this.postProcessor.render(this.scene, this.camera, {
       time: sim.time,
@@ -828,6 +810,7 @@ export class SceneManager {
       windStrength: windStr,
       windWarning: windWarn,
       edgeWhiteout: sim.edgeWarning || 0,
+      sprintChroma,
     });
   }
 
@@ -856,6 +839,7 @@ export class SceneManager {
     this._pickupPop = 0;
     this._squashY = 0;
     this._squashVel = 0;
+    this._landPulse = 0;
     this._fleeSprayTimer = 0;
     this._steamTimer = 0;
 

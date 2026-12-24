@@ -49,29 +49,95 @@ export class MouseRig {
     this.ringGroup.add(this.outerTrack);
 
     // Main high-contrast balance ring shifting cyan -> amber -> red with |b|.
-    // Uses NormalBlending so saturated hues stay crisp even over bright white snow.
-    this.mainRingMat = new THREE.MeshBasicMaterial({
-      color: COLOR_STABLE,
+    // Custom GLSL frost-pulse energy core with NormalBlending so hues stay crisp over white snow.
+    this.mainRingMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.94,
       depthWrite: false,
       side: THREE.DoubleSide,
+      uniforms: {
+        uColor: { value: COLOR_STABLE.clone() },
+        uDanger: { value: 0.0 },
+        uOpacity: { value: 0.92 },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vLocalPos;
+        void main() {
+          vLocalPos = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uDanger;
+        uniform float uOpacity;
+        uniform float uTime;
+        varying vec2 vLocalPos;
+        void main() {
+          float r = length(vLocalPos);
+          float band = (r - 0.71) / max(0.0001, 0.90 - 0.71);
+          float edge = smoothstep(0.0, 0.16, band) * smoothstep(1.0, 0.84, band);
+          float core = exp(-pow((band - 0.5) * 3.1, 2.0));
+          float ang = atan(vLocalPos.y, vLocalPos.x);
+          float speed = 1.6 + uDanger * 5.2;
+          float waveA = 0.5 + 0.5 * sin(ang * 3.0 - uTime * speed);
+          float waveB = 0.5 + 0.5 * sin(ang * 8.0 + uTime * (speed * 0.65));
+          float frostShimmer = 0.78 + 0.22 * waveA + 0.10 * waveB * (0.4 + 0.6 * uDanger);
+          float warnPulse = 1.0 + uDanger * 0.25 * sin(uTime * 14.0);
+          vec3 col = mix(uColor, vec3(0.96, 0.99, 1.0), core * (0.34 + 0.22 * waveA)) * frostShimmer * warnPulse;
+          float alpha = clamp(edge * (0.52 + 0.48 * core) * uOpacity * (0.86 + 0.14 * waveA), 0.0, 1.0);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
     });
-    const mainRingGeo = new THREE.RingGeometry(0.71, 0.90, 48);
+    const mainRingGeo = new THREE.RingGeometry(0.71, 0.90, 64);
     mainRingGeo.rotateX(-Math.PI / 2);
     this.mainRing = new THREE.Mesh(mainRingGeo, this.mainRingMat);
     this.ringGroup.add(this.mainRing);
 
-    // Warning halo ring pulsing around the outer zone when unstable.
-    this.haloRingMat = new THREE.MeshBasicMaterial({
-      color: COLOR_STABLE,
+    // Warning halo ring with soft radial glow & sweeping frost arcs when unstable.
+    this.haloRingMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      uniforms: {
+        uColor: { value: COLOR_STABLE.clone() },
+        uDanger: { value: 0.0 },
+        uOpacity: { value: 0.28 },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vLocalPos;
+        void main() {
+          vLocalPos = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uDanger;
+        uniform float uOpacity;
+        uniform float uTime;
+        varying vec2 vLocalPos;
+        void main() {
+          float r = length(vLocalPos);
+          float inner = smoothstep(0.60, 0.78, r);
+          float outer = smoothstep(1.14, 0.84, r);
+          float radial = inner * outer;
+          float ang = atan(vLocalPos.y, vLocalPos.x);
+          float arc = 0.55 + 0.45 * sin(ang * 4.0 + uTime * (1.2 + uDanger * 4.8));
+          float shimmer = 0.75 + 0.25 * cos(ang * 12.0 - uTime * 3.0);
+          float peak = exp(-pow((r - 0.82) * 5.2, 2.0));
+          float alpha = radial * (0.45 + 0.55 * peak) * arc * shimmer * uOpacity;
+          if (alpha < 0.008) discard;
+          vec3 col = mix(uColor, vec3(0.88, 0.97, 1.0), peak * (0.28 + 0.22 * (1.0 - uDanger)));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
     });
-    const haloGeo = new THREE.RingGeometry(0.64, 1.08, 48);
+    const haloGeo = new THREE.RingGeometry(0.60, 1.14, 64);
     haloGeo.rotateX(-Math.PI / 2);
     this.haloRing = new THREE.Mesh(haloGeo, this.haloRingMat);
     this.ringGroup.add(this.haloRing);
@@ -385,10 +451,17 @@ export class MouseRig {
     }
     this._ringColor.lerp(_tmpColor, Math.min(1, dt * 12));
 
-    this.mainRingMat.color.copy(this._ringColor);
-    this.mainRingMat.opacity = Math.min(1, (0.68 + Math.min(mag, 1) * 0.3) * pulse);
-    this.haloRingMat.color.copy(this._ringColor);
-    this.haloRingMat.opacity = Math.min(0.65, (0.1 + Math.max(0, mag - 0.5) * 0.65) * pulse);
+    const danger = THREE.MathUtils.clamp((mag - 0.35) / 0.65, 0, 1);
+    this.mainRingMat.uniforms.uColor.value.copy(this._ringColor);
+    this.mainRingMat.uniforms.uDanger.value = danger;
+    this.mainRingMat.uniforms.uOpacity.value = Math.min(1, (0.68 + Math.min(mag, 1) * 0.3) * pulse);
+    this.mainRingMat.uniforms.uTime.value = this._time;
+
+    this.haloRingMat.uniforms.uColor.value.copy(this._ringColor);
+    this.haloRingMat.uniforms.uDanger.value = danger;
+    this.haloRingMat.uniforms.uOpacity.value = Math.min(0.68, (0.14 + Math.max(0, mag - 0.42) * 0.68) * pulse);
+    this.haloRingMat.uniforms.uTime.value = this._time;
+
     this.dotMat.color.copy(this._ringColor);
     this.lineMat.color.copy(this._ringColor);
 

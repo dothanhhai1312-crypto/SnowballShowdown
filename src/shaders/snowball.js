@@ -65,6 +65,9 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uLampColor;
   uniform vec3 uMoonDir;
   uniform float uBallRadius;
+  uniform float uSprintLevel;
+  uniform float uLandPulse;
+  uniform float uAirHeight;
 
   varying vec3 vLocalPos;
   varying vec3 vLocalNormal;
@@ -203,6 +206,27 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 rimLight = vec3(0.45, 0.74, 1.15) * fresnel * coldRimMask * 0.62
                   + uLampColor * fresnel * warmRimMask * (0.45 + 1.15 * lampAtten);
 
+    // Iridescent ice-crystal thin-film pearlescence along grazing rims
+    float iriPhase = ndv * 5.2 + macroSnow * 2.6 + localDir.y * 1.4 + uTime * 0.35;
+    vec3 iriTint = 0.5 + 0.5 * cos(iriPhase + vec3(0.0, 2.094, 4.188));
+    vec3 icePearl = mix(vec3(0.45, 0.85, 1.15), iriTint, 0.58) * fresnel * (1.0 - wetMask * 0.6) * 0.48;
+    rimLight += icePearl;
+
+    // Scurry Sprint frost-energy rim glow
+    if (uSprintLevel > 0.01) {
+      float sprintBand = smoothstep(0.0, 1.0, uSprintLevel);
+      vec3 sprintGlow = mix(vec3(0.28, 0.92, 1.45), vec3(0.85, 0.96, 1.65), fresnel);
+      rimLight += sprintGlow * pow(1.0 - ndv, 2.2) * sprintBand * 0.85;
+    }
+
+    // Hop Landing frost ripple wave sweeping upward across the snowball
+    if (uLandPulse > 0.01) {
+      float normY = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+      float wavePos = 1.0 - uLandPulse;
+      float ripple = exp(-pow((normY - wavePos) * 7.5, 2.0)) * uLandPulse;
+      rimLight += vec3(0.68, 0.94, 1.35) * ripple * 0.92;
+    }
+
     // Wet/warm melt sheen (glossy specular + faint warm thermal rim)
     vec3 wetSheen = (vec3(0.68, 0.84, 1.1) * moonSpec * 0.85
                    + uLampColor * lampSpec * (0.9 + 1.4 * lampAtten)) * wetMask;
@@ -224,7 +248,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     float sparkAlign = pow(max(dot(normalize(N + (sparkRnd - 0.5) * 0.9), normalize(lampDir + V)), 0.0), 36.0);
     float sparkAlignMoon = pow(max(dot(normalize(N + (sparkRnd - 0.5) * 0.9), normalize(moonDir + V)), 0.0), 42.0);
     float sparkMask = step(0.84, sparkRnd.z) * (1.0 - wetMask * 0.75);
-    color += (uLampColor * sparkAlign * (0.6 + 1.8 * lampAtten) + vec3(0.85, 0.95, 1.25) * sparkAlignMoon * 0.8) * sparkMask * 1.35;
+    float sparkBoost = 1.35 + uSprintLevel * 0.95 + clamp(uAirHeight * 0.2, 0.0, 0.4);
+    color += (uLampColor * sparkAlign * (0.6 + 1.8 * lampAtten) + vec3(0.85, 0.95, 1.25) * sparkAlignMoon * 0.8) * sparkMask * sparkBoost;
 
     // 5. Procedural glowing fracture / crack web controlled by uCrackLevel (0..1)
     float crackLvl = clamp(uCrackLevel, 0.0, 1.0);
@@ -278,7 +303,10 @@ export function createSnowballMaterial() {
       uLampPos: { value: new THREE.Vector3(4, 6, 0) },
       uLampColor: { value: new THREE.Color(0xffb347) },
       uMoonDir: { value: new THREE.Vector3(-0.42, 0.78, -0.46).normalize() },
-      uBallRadius: { value: 0.42 }
+      uBallRadius: { value: 0.42 },
+      uSprintLevel: { value: 0 },
+      uLandPulse: { value: 0 },
+      uAirHeight: { value: 0 }
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER
@@ -297,7 +325,10 @@ export function updateSnowballUniforms(
     crackLevel = 0,
     wetness = 0,
     lampPos = { x: 4, y: 6, z: 0 },
-    ballRadius = 0.42
+    ballRadius = 0.42,
+    sprintLevel = 0,
+    landPulse = 0,
+    airHeight = 0
   } = {}
 ) {
   if (!material || !material.uniforms) return;
@@ -312,4 +343,7 @@ export function updateSnowballUniforms(
     }
   }
   u.uBallRadius.value = Math.max(0.1, ballRadius);
+  if (u.uSprintLevel) u.uSprintLevel.value = THREE.MathUtils.clamp(sprintLevel, 0, 1);
+  if (u.uLandPulse) u.uLandPulse.value = THREE.MathUtils.clamp(landPulse, 0, 1);
+  if (u.uAirHeight) u.uAirHeight.value = Math.max(0, airHeight);
 }
