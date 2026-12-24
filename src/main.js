@@ -508,6 +508,7 @@ function initGame() {
   let outgrownStreak = 0;
   let outgrownToastCooldown = 0;
   let rampToastCooldown = 0;
+  let nearMissToastCooldown = 0;
   let minimapVisible = true;
   let minimapTimer = MINIMAP_UPDATE_INTERVAL;
 
@@ -517,7 +518,6 @@ function initGame() {
   let lastPointerX = 0;
   let lastPointerY = 0;
   let activePointerId = null;
-  let hopQueued = false;
 
   // Cached HUD values
   const cache = {
@@ -592,7 +592,6 @@ function initGame() {
     keys.clear();
     isDragging = false;
     activePointerId = null;
-    hopQueued = false;
   }
 
   function syncMuteUI() {
@@ -643,7 +642,7 @@ function initGame() {
     }
   }
 
-  function updateHUD(snap, isBracing, isSprinting = false) {
+  function updateHUD(snap, isSprinting = false) {
     const ball = snap.ball || {};
     const curDiameter = ball.diameter ?? (ball.radius ?? 0) * 2;
     const maxDiameter = Math.max(curDiameter, ball.maxDiameter ?? (ball.maxRadius ?? 0) * 2);
@@ -760,23 +759,15 @@ function initGame() {
       dom.wetness.textContent = `Wet ${wetnessPct}%`;
     }
 
-    // Huy hiệu bám trụ (Space) hoặc chạy nước rút (Shift)
-    const showBrace =
-      mode === 'playing' && (Boolean(isBracing) || (snap.mouse?.crouch ?? 0) > 0.16);
+    // Huy hiệu chạy nước rút (Shift — không còn Space Brace)
     const showSprint =
-      mode === 'playing' && !showBrace && (Boolean(isSprinting) || (snap.ball?.sprintLevel ?? 0) > 0.2);
-    const showBadge = showBrace || showSprint;
-    if (cache.braceVisible !== showBadge && dom.braceBadge) {
-      cache.braceVisible = showBadge;
-      dom.braceBadge.hidden = !showBadge;
+      mode === 'playing' && (Boolean(isSprinting) || (snap.ball?.sprintLevel ?? 0) > 0.2);
+    if (cache.braceVisible !== showSprint && dom.braceBadge) {
+      cache.braceVisible = showSprint;
+      dom.braceBadge.hidden = !showSprint;
     }
-    if (showBadge && dom.braceBadgeText) {
-      const badgeLabel = showSprint
-        ? 'Scurrying!'
-        : (ball.radius ?? 0) >= 1.6
-          ? 'Bracing · Steer WASD to stay balanced!'
-          : 'Bracing';
-      setTextCached(dom.braceBadgeText, 'braceText', badgeLabel);
+    if (showSprint && dom.braceBadgeText) {
+      setTextCached(dom.braceBadgeText, 'braceText', 'Scurrying!');
     }
   }
 
@@ -811,6 +802,9 @@ function initGame() {
       } else if (ev.type === 'rampBoost' && rampToastCooldown <= 0) {
         rampToastCooldown = 3.8;
         showToast('⛷️ Ramp Boost! Extra speed & stability!', 2.9);
+      } else if (ev.type === 'nearMiss' && nearMissToastCooldown <= 0) {
+        nearMissToastCooldown = 4.5;
+        showToast('🚕💨 Close call!! Watch the speeding traffic!', 2.6);
       } else if (ev.type === 'absorbed' || ev.type === 'pickup') {
         if (ev.kind === 'holiday_truck') {
           showToast('🚚🎄 Swallowed a Giant Holiday Semi-Truck!!', 4.4);
@@ -941,6 +935,7 @@ function initGame() {
     outgrownStreak = 0;
     outgrownToastCooldown = 0;
     rampToastCooldown = 0;
+    nearMissToastCooldown = 0;
     if (dom.discoveryToast) dom.discoveryToast.hidden = true;
     if (dom.edgeWhisper) dom.edgeWhisper.hidden = true;
     minimapTimer = MINIMAP_UPDATE_INTERVAL;
@@ -961,8 +956,7 @@ function initGame() {
     if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
 
-    const brace = keys.has('Space');
-    const sprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !brace;
+    const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
 
     // Xoay camera 360° tự do (không khóa biên góc)
     let rotatingManually = false;
@@ -982,7 +976,7 @@ function initGame() {
       forward,
       right,
       cameraYaw: camYaw,
-      brace,
+      brace: false,
       sprint,
       rotatingManually,
     };
@@ -1068,10 +1062,6 @@ function initGame() {
         }
         return;
       }
-      if (code === 'KeyF' && mode === 'playing') {
-        hopQueued = true;
-        return;
-      }
       if ((code === 'Enter' || code === 'Space') && (mode === 'title' || mode === 'gameover')) {
         startRun();
         return;
@@ -1086,15 +1076,6 @@ function initGame() {
   }
 
   function onPointerDown(e) {
-    if (e.button === 2) {
-      e.preventDefault();
-      blurActiveElement();
-      soundEngine.unlock();
-      if (mode === 'playing') {
-        hopQueued = true;
-      }
-      return;
-    }
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     blurActiveElement();
     soundEngine.unlock();
@@ -1229,12 +1210,10 @@ function initGame() {
     const dt = Math.min(MAX_FRAME_DT, Math.max(0.001, rawDt));
 
     const frameEvents = [];
-    let bracing = false;
     let sprinting = false;
 
     if (mode === 'playing') {
       const manualInput = readInput(dt);
-      bracing = manualInput.brace;
       sprinting = manualInput.sprint;
       playElapsed += dt;
       if (!hintFaded && playElapsed >= HINT_FADE_DELAY) {
@@ -1249,11 +1228,9 @@ function initGame() {
           forward: manualInput.forward,
           right: manualInput.right,
           cameraYaw: manualInput.cameraYaw,
-          brace: manualInput.brace,
+          brace: false,
           sprint: manualInput.sprint,
-          hop: hopQueued,
         };
-        hopQueued = false;
 
         const events = sim.step(FIXED_DT, simInput);
         if (events && events.length) {
@@ -1273,6 +1250,7 @@ function initGame() {
       processToastEvents(frameEvents);
       if (outgrownToastCooldown > 0) outgrownToastCooldown -= dt;
       if (rampToastCooldown > 0) rampToastCooldown -= dt;
+      if (nearMissToastCooldown > 0) nearMissToastCooldown -= dt;
       if (toastTimer > 0 && dom.discoveryToast) {
         toastTimer -= dt;
         if (toastTimer <= 0.45) {
@@ -1285,7 +1263,7 @@ function initGame() {
       updateAutoFollowCamera(dt, manualInput.rotatingManually);
 
       const snap = getSnapshotSafe();
-      updateHUD(snap, bracing, sprinting);
+      updateHUD(snap, sprinting);
       if (snap.gameOver) {
         enterGameOver(snap);
       }

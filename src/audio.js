@@ -53,6 +53,7 @@ export class SoundEngine {
     this._lastHornTime = -10;
     this._lastBoostTime = -10;
     this._lastDriftTime = -10;
+    this._lastNearMissTime = -10;
   }
 
   /** Khởi tạo & mở khóa AudioContext trong tương tác người dùng đầu tiên. */
@@ -437,6 +438,12 @@ export class SoundEngine {
           if (this._elapsed - this._lastDriftTime > 0.16) {
             this._playDrift(ev);
             this._lastDriftTime = this._elapsed;
+          }
+          break;
+        case 'nearMiss':
+          if (this._elapsed - this._lastNearMissTime > 0.9) {
+            this._playNearMiss(ev);
+            this._lastNearMissTime = this._elapsed;
           }
           break;
         case 'gustWarning':
@@ -1219,6 +1226,22 @@ export class SoundEngine {
       gain: 0.085 * intensity,
       attack: 0.02,
     });
+  }
+
+  _playNearMiss(ev) {
+    const now = this.ctx.currentTime;
+    // Fast Doppler wind whoosh as a speeding NYC vehicle zips right past!
+    this._noiseBurst({
+      start: now,
+      duration: 0.36,
+      filterType: 'bandpass',
+      freqStart: 1850,
+      freqEnd: 290,
+      q: 1.8,
+      gain: 0.24,
+      attack: 0.04,
+    });
+    this._playCarHorn(ev);
   }
 
   _playCarHorn(ev) {

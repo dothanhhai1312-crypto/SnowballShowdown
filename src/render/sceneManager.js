@@ -88,6 +88,7 @@ export class SceneManager {
     this._squashY = 0;
     this._squashVel = 0;
     this._landPulse = 0;
+    this._nearMissPulse = 0;
     this._fleeSprayTimer = 0;
     this._stuckMeshes = new Map();
     this._firstFrame = true;
@@ -425,6 +426,18 @@ export class SceneManager {
             color: 0xeaf5ff,
             life: 0.42,
             gravity: 6.2,
+          });
+          break;
+        case 'nearMiss':
+          this._nearMissPulse = 1.0;
+          this._shakeAmount = Math.max(this._shakeAmount, 0.13);
+          this._spawnBurst(ball.x, ball.y + ball.radius * 0.1, ball.z, 18, {
+            speed: 5.5,
+            upward: 2.2,
+            size: 0.18 + ball.radius * 0.05,
+            color: 0xffe4b8,
+            life: 0.45,
+            gravity: 4.5,
           });
           break;
         case 'shatter':
@@ -800,6 +813,7 @@ export class SceneManager {
       1
     );
 
+    this._nearMissPulse = Math.max(0, this._nearMissPulse - safeDt * 2.6);
     this.postProcessor.render(this.scene, this.camera, {
       time: sim.time,
       frostIntensity: finalFrost,
@@ -811,6 +825,7 @@ export class SceneManager {
       windWarning: windWarn,
       edgeWhiteout: sim.edgeWarning || 0,
       sprintChroma,
+      nearMissPulse: this._nearMissPulse,
     });
   }
 
@@ -840,6 +855,7 @@ export class SceneManager {
     this._squashY = 0;
     this._squashVel = 0;
     this._landPulse = 0;
+    this._nearMissPulse = 0;
     this._fleeSprayTimer = 0;
     this._steamTimer = 0;
 

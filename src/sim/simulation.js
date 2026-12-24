@@ -1141,19 +1141,11 @@ export class GameSimulation {
     const yaw = Number.isFinite(input.cameraYaw) ? input.cameraYaw : CONFIG.ball.startCameraYaw;
     const brace = Boolean(input.brace);
     const sprint = Boolean(input.sprint) && !brace;
-    const hopPressed = Boolean(input.hop);
 
-    b.hopCooldown = Math.max(0, b.hopCooldown - stepDt);
-    if (b.grounded) {
-      this._coyoteTimer = bCfg.hopCoyoteTime;
-    } else {
-      this._coyoteTimer = Math.max(0, this._coyoteTimer - stepDt);
-    }
-    if (hopPressed) {
-      this._hopBufferTimer = bCfg.hopBufferTime;
-    } else {
-      this._hopBufferTimer = Math.max(0, this._hopBufferTimer - stepDt);
-    }
+    b.grounded = true;
+    b.airHeight = 0;
+    b.vy = 0;
+    b.hopCooldown = 0;
 
     const sprintTarget = sprint ? 1.0 : 0.0;
     b.sprintLevel += (sprintTarget - b.sprintLevel) * (1 - Math.exp(-bCfg.sprintRampRate * stepDt));
@@ -1181,24 +1173,11 @@ export class GameSimulation {
     const surf = this.world.getSurfaceInfo(b.x, b.z);
     this.surface = surf;
 
-    // Snowball Hop launch (supports coyote time + input buffer + ramp launch boost!)
-    if (this._hopBufferTimer > 0 && this._coyoteTimer > 0 && b.hopCooldown <= 0) {
-      const rampLaunch = surf.zone === 'ramp' || this.rampBoostTimer > 0.5 ? bCfg.hopRampMult : 1.0;
-      const rDeltaHop = Math.max(0, b.radius - bCfg.startRadius);
-      b.vy = (bCfg.hopVelocity + rDeltaHop * bCfg.hopRadiusBonus) * rampLaunch;
-      b.grounded = false;
-      b.airHeight = Math.max(b.airHeight, 0.04);
-      b.hopCooldown = bCfg.hopCooldown;
-      this._coyoteTimer = 0;
-      this._hopBufferTimer = 0;
-      events.push({ type: 'hop', x: b.x, y: b.y, z: b.z, rampBoosted: rampLaunch > 1 });
-    }
-
-    const airborne = !b.grounded || b.airHeight > 0.22;
-    const onIce = !airborne && surf.surface === 'ice';
-    const onSalt = !airborne && surf.surface === 'salt';
-    const inSteam = !airborne && surf.surface === 'steam';
-    const onSnow = !airborne && surf.surface === 'snow';
+    const airborne = false;
+    const onIce = surf.surface === 'ice';
+    const onSalt = surf.surface === 'salt';
+    const inSteam = surf.surface === 'steam';
+    const onSnow = surf.surface === 'snow';
 
     if (!airborne && surf.onSidewalk !== this._lastOnSidewalk && surf.zone !== 'ramp' && surf.zone !== 'park') {
       const goingUp = surf.onSidewalk;
@@ -1416,23 +1395,10 @@ export class GameSimulation {
 
     const afterSurf = this.world.getSurfaceInfo(b.x, b.z);
     this.surface = afterSurf;
-
-    // Vertical hop integration & landing event
-    if (!b.grounded || b.airHeight > 0 || b.vy > 0) {
-      b.vy -= bCfg.hopGravity * stepDt;
-      b.airHeight += b.vy * stepDt;
-      if (b.airHeight <= 0) {
-        const impact = clamp(-b.vy / 12.0, 0.25, 1.0);
-        const wasAirborne = !b.grounded;
-        b.airHeight = 0;
-        b.vy = 0;
-        b.grounded = true;
-        if (wasAirborne) {
-          events.push({ type: 'land', impact, x: b.x, y: afterSurf.height + b.radius, z: b.z });
-        }
-      }
-    }
-    b.y = afterSurf.height + b.radius + b.airHeight;
+    b.airHeight = 0;
+    b.vy = 0;
+    b.grounded = true;
+    b.y = afterSurf.height + b.radius;
 
     this.distance += Math.hypot(b.x - this._lastPosX, b.z - this._lastPosZ);
     this._lastPosX = b.x;

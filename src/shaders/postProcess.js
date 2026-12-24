@@ -69,6 +69,7 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
   uniform float uWindWarning;
   uniform float uEdgeWhiteout;
   uniform float uSprintChroma;
+  uniform float uNearMissPulse;
 
   varying vec2 vUv;
 
@@ -212,8 +213,16 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
       color = mix(color, vec3(luma), windStr * 0.20);
       color *= mix(vec3(1.0), vec3(0.93, 0.98, 1.07), windStr * 0.75);
     }
-    color += vec3(-0.012, 0.002, 0.022) * (1.0 - smoothstep(0.0, 0.45, luma));
-    color *= mix(vec3(0.98, 1.0, 1.03), vec3(1.03, 1.0, 0.96), smoothstep(0.35, 1.2, luma));
+    color += vec3(-0.014, 0.004, 0.028) * (1.0 - smoothstep(0.0, 0.45, luma));
+    color *= mix(vec3(0.97, 1.0, 1.04), vec3(1.05, 1.0, 0.94), smoothstep(0.32, 1.2, luma));
+
+    // Adrenaline amber-red peripheral pulse when a speeding vehicle zooms right past you!
+    float nm = clamp(uNearMissPulse, 0.0, 1.0);
+    if (nm > 0.01) {
+      float nmEdge = smoothstep(0.36, 1.08, radialEdge);
+      vec3 nmColor = mix(vec3(1.0, 0.56, 0.12), vec3(1.0, 0.18, 0.24), 0.55);
+      color = mix(color, color + nmColor * 0.62, nmEdge * nm * 0.85);
+    }
 
     // 5. ACES filmic tone mapping + sRGB gamma
     color = acesToneMap(color * 1.02);
@@ -321,7 +330,8 @@ export function createPostProcessor(renderer, width, height) {
       uWindStrength: { value: 0 },
       uWindWarning: { value: 0 },
       uEdgeWhiteout: { value: 0 },
-      uSprintChroma: { value: 0 }
+      uSprintChroma: { value: 0 },
+      uNearMissPulse: { value: 0 }
     },
     vertexShader: FULLSCREEN_VERTEX,
     fragmentShader: COMPOSITE_FRAGMENT,
@@ -362,7 +372,8 @@ export function createPostProcessor(renderer, width, height) {
       windStrength = 0,
       windWarning = 0,
       edgeWhiteout = 0,
-      sprintChroma = 0
+      sprintChroma = 0,
+      nearMissPulse = 0
     } = {}
   ) {
     const prevTarget = renderer.getRenderTarget();
@@ -415,6 +426,9 @@ export function createPostProcessor(renderer, width, height) {
     compositeMat.uniforms.uEdgeWhiteout.value = THREE.MathUtils.clamp(edgeWhiteout, 0, 1);
     if (compositeMat.uniforms.uSprintChroma) {
       compositeMat.uniforms.uSprintChroma.value = THREE.MathUtils.clamp(sprintChroma, 0, 1);
+    }
+    if (compositeMat.uniforms.uNearMissPulse) {
+      compositeMat.uniforms.uNearMissPulse.value = THREE.MathUtils.clamp(nearMissPulse, 0, 1);
     }
 
     quadMesh.material = compositeMat;

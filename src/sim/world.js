@@ -317,7 +317,7 @@ export class NYCWorld {
       const toX = ov.x - v.x;
       const toZ = ov.z - v.z;
       const fwd = toX * dx + toZ * dz;
-      if (fwd > 0 && fwd < v.halfLength + ov.halfLength + 5.6) {
+      if (fwd > 0 && fwd < v.halfLength + ov.halfLength + 7.2) {
         const lat = Math.abs(-toX * dz + toZ * dx);
         if (lat < Math.max(3.0, v.halfWidth + ov.halfWidth + 0.8)) return true;
       }
@@ -423,7 +423,7 @@ export class NYCWorld {
             : rs.cruiseSpeed;
       }
 
-      const rate = v.fleeing ? 32.0 : (targetSpeed < rs.currentSpeed ? 14.0 : 6.8);
+      const rate = v.fleeing ? 32.0 : (targetSpeed < rs.currentSpeed ? 22.0 : 8.5);
       if (rs.currentSpeed < targetSpeed) {
         rs.currentSpeed = Math.min(targetSpeed, rs.currentSpeed + rate * dt);
       } else {
@@ -444,6 +444,29 @@ export class NYCWorld {
 
       const targetYaw = Math.atan2(sample.dx, sample.dz);
       v.yaw = clampAngleDelta(v.yaw, targetYaw, CONFIG.traffic.maxYawRate * dt * (v.fleeing ? 1.5 : 1.0));
+
+      // Near-miss crossing thrill when a fast un-absorbable vehicle zooms right past the snowball!
+      v._nearMissCooldown = Math.max(0, (v._nearMissCooldown || 0) - dt);
+      if (
+        ball &&
+        events &&
+        !v.absorbed &&
+        ball.radius * absorbRatio < v.absorbRadius &&
+        Math.abs(rs.currentSpeed) >= 7.5 &&
+        v._nearMissCooldown <= 0
+      ) {
+        const nmDist = Math.hypot(ball.x - v.x, ball.z - v.z);
+        if (nmDist < v.halfLength + ball.radius + 3.2) {
+          v._nearMissCooldown = 2.2;
+          events.push({
+            type: 'nearMiss',
+            x: v.x,
+            z: v.z,
+            vehicleType: v.type,
+            speed: Math.abs(rs.currentSpeed),
+          });
+        }
+      }
     }
   }
 

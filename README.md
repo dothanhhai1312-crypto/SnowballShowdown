@@ -10,18 +10,16 @@ Game 3D sinh tồn thế giới mở trên bản đồ **Midtown Manhattan (New 
 - **Mini-map tối giản sạch mắt (`184×184 px`):** Chỉ hiển thị đường phố, `▲ Bạn`, `◆ Khám phá` (phân tầng rõ độ to cho 3 tượng khổng lồ), và `● Xe` (nhấn `V` chuyển Toàn TP / Zoom gần, `Tab` ẩn-hiện).
 
 ## Điều khiển
-- **WASD / Phím mũi tên:** Dồn trọng tâm & lăn theo góc camera 360°
+- **WASD / Phím mũi tên:** Dồn trọng tâm & lăn theo góc camera 360° (tự giữ thăng bằng bằng di chuyển, không cần nút bám trụ!)
 - **Shift:** Chạy nước rút kiểu chuột trên bánh xe (*Scurry Sprint*, +32% tốc độ, nghiêng người đầy kịch tính)
-- **F / Chuột phải:** Bật nhảy quả cầu tuyết (*Snowball Hop* — né vũng muối, bật gờ vỉa hè & phóng cao từ dốc tuyết!)
-- **Space:** Hạ trọng tâm & bám trụ chủ động (*Brace*)
 - **Kéo chuột / Q - E:** Xoay camera 360° tự do
 - **Kéo chuột lên-xuống / Con lăn chuột:** Ngửa / cúi góc nhìn camera *(nhấp đúp đặt lại)*
 - **V:** Chuyển chế độ Mini-map (**Toàn TP** / **Zoom gần**)
 - **Tab / N:** Ẩn / hiện Mini-map · **P / Esc:** Tạm dừng · **R:** Chơi lại ngay · **M:** Bật / tắt âm thanh
 
-## Phương tiện Midtown (54 xe chạy không chồng lấn)
-- Taxi vàng, Sedan đen, Xe ủi tuyết DSNY
-- **Xe tải giao hàng lễ hội (`truck`)** & **Xe đầu kéo Giáng sinh đèn LED khổng lồ (`holiday_truck`)** — có thể cuốn trọn khi cầu tuyết đủ lớn!
+## Phương tiện Midtown (54 xe chạy nhanh, không chồng lấn)
+- Taxi vàng (`9.2–13.4 m/s`), Sedan đen (`9.8–14.2 m/s`), Xe ủi tuyết DSNY (`6.4–9.2 m/s`)
+- **Xe tải giao hàng lễ hội (`truck`)** & **Xe đầu kéo Giáng sinh đèn LED khổng lồ (`holiday_truck`)** — qua đường phải dè chừng luồng xe phóng nhanh kèm hiệu ứng thoát hiểm sát sạt (*Close Call*)!
 
 ## Cách chạy & Đóng gói itch.io
 ```powershell

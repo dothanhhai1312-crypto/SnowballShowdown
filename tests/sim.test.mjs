@@ -641,44 +641,35 @@ export const SIM_TESTS = [
     },
   },
   {
-    name: 'v9 snowball hop launches airborne, dodges salt melt mid-air, lands cleanly & boosts off ramps',
+    name: 'v11 fast scary NYC traffic speeds & nearMiss crossing thrill event (grounded ball, no hop)',
     run() {
+      const vt = CONFIG.vehicleTypes;
+      assert(vt.taxi.speedMin >= 9.0, `Taxi should cruise >= 9.0 m/s, got ${vt.taxi.speedMin}`);
+      assert(vt.sedan.speedMin >= 9.5, `Sedan should cruise >= 9.5 m/s, got ${vt.sedan.speedMin}`);
+      assert(vt.truck.speedMin >= 7.0, `Truck should cruise >= 7.0 m/s, got ${vt.truck.speedMin}`);
+      assert(vt.holiday_truck.speedMin >= 6.0, `Holiday truck should cruise >= 6.0 m/s, got ${vt.holiday_truck.speedMin}`);
+
       const sim = new GameSimulation(20261224);
-      const salt = sim.world.mapData.patches.find((p) => p.type === 'salt');
-      sim.ball.x = salt.x;
-      sim.ball.z = salt.z;
-      sim.ball.radius = 0.42;
-      sim.ball.wetness = 0;
-
-      let sawHop = false;
-      let sawLand = false;
-      let maxAir = 0;
-      for (let i = 0; i < 65; i++) {
-        const ev = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI, hop: i === 0 });
-        if (ev.some((e) => e.type === 'hop')) sawHop = true;
-        if (ev.some((e) => e.type === 'land')) sawLand = true;
-        maxAir = Math.max(maxAir, sim.ball.airHeight);
-        if (i === 18) {
-          assert(sim.ball.airHeight > 0.8, `Snowball must be well airborne mid-hop, got ${sim.ball.airHeight.toFixed(3)}`);
-          assert(sim.ball.wetness === 0, `Airborne hop must dodge salt patch wetness, got ${sim.ball.wetness}`);
-        }
+      // Verify hop input is disabled / ball stays grounded
+      for (let i = 0; i < 15; i++) {
+        const ev = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI, hop: true });
+        assert(sim.ball.grounded === true && sim.ball.airHeight === 0, 'Ball must stay grounded (hop disabled)');
+        assert(!ev.some((e) => e.type === 'hop'), 'Must NOT emit hop event');
       }
-      assert(sawHop && sawLand && maxAir > 1.2, `Expected hop/land/airHeight>1.2, got hop=${sawHop}, land=${sawLand}, maxAir=${maxAir.toFixed(3)}`);
-      assert(sim.ball.grounded === true && sim.ball.airHeight === 0, 'Snowball must settle grounded after landing');
 
-      // Ramp-boosted hop launches noticeably higher
-      const rampSim = new GameSimulation(20261224);
-      rampSim.ball.x = -88;
-      rampSim.ball.z = -66;
-      rampSim.ball.vz = 3.0;
-      let maxRampAir = 0;
-      let sawRampBoostedHop = false;
-      for (let i = 0; i < 80; i++) {
-        const ev = rampSim.step(CONFIG.fixedDt, { forward: 1, right: 0, cameraYaw: Math.PI, hop: i === 1 });
-        if (ev.some((e) => e.type === 'hop' && e.rampBoosted)) sawRampBoostedHop = true;
-        maxRampAir = Math.max(maxRampAir, rampSim.ball.airHeight);
-      }
-      assert(sawRampBoostedHop && maxRampAir > maxAir * 1.4, `Ramp hop must launch higher (ramp=${maxRampAir.toFixed(2)} vs flat=${maxAir.toFixed(2)})`);
+      // Place small snowball right next to a fast moving taxi -> emits nearMiss event!
+      const rs = sim.world._routeStates.find((r) => r.vehicle.type === 'taxi');
+      rs.currentSpeed = 11.5;
+      const v = rs.vehicle;
+      v._nearMissCooldown = 0;
+      const perpX = -Math.cos(v.yaw);
+      const perpZ = Math.sin(v.yaw);
+      sim.ball.radius = 0.45;
+      sim.ball.x = v.x + perpX * 2.4;
+      sim.ball.z = v.z + perpZ * 2.4;
+      const nmEvents = [];
+      sim.world.stepVehicles(CONFIG.fixedDt, sim.ball, nmEvents);
+      assert(nmEvents.some((e) => e.type === 'nearMiss' && e.speed >= 7.5), 'Fast vehicle brushing past small ball must emit nearMiss');
     },
   },
   {

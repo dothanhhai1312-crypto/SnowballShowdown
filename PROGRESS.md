@@ -420,3 +420,22 @@
   - Headless Chrome trên `dist/` (`1280×720`): **0 console error/warning, 0 page error, 0 lỗi WebGL/GLSL**; đã xác nhận ảnh thực tế `v10_nyc_aurora_vista.png` & `v10_gameplay_action.png`.
   - Đóng gói lại [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`237,561` bytes, chuẩn POSIX `/`).
 - **Việc còn lại:** Tải `builds/frostpaw-roll-itch.zip` mới nhất lên `https://itch.io/game/edit/5734456` trước hạn chót **22:00**!
+
+## 2026-12-24 — Nâng cấp v11: Gỡ bỏ Nhảy & Space Brace, xe NYC chạy nhanh hơn + 3 shader GLSL mới
+- **Tối giản điều khiển (`src/main.js`, `src/sim/simulation.js`, `index.html`, `README.md`):**
+  - Gỡ bỏ hoàn toàn nút **Nhảy (`F` / Chuột phải)** và vô hiệu hóa cơ chế nhảy trong `sim.step` (cầu tuyết luôn lăn mượt bám tuyết & dốc).
+  - Gỡ bỏ nút **`Space` (Brace)** khỏi điều khiển người chơi (chỉ giữ `Space` để bắt đầu ở màn hình Title/Game Over); giữ **`Shift` (Scurry Sprint)** để bứt tốc kiểu chuột chạy bánh xe.
+  - Tinh chỉnh `windPushBase: 9.6 / PerRadius: 2.1 / Max: 16.5` để người chơi hoàn toàn tự giữ thăng bằng bằng `WASD` trong bão tuyết.
+- **Xe cộ Midtown chạy nhanh & đáng gờm khi qua đường (`src/sim/config.js`, `src/sim/world.js`, `src/audio.js`, `src/render/sceneManager.js`, `src/shaders/postProcess.js`):**
+  - Tăng tốc độ toàn bộ 5 loại xe (~+42%): `taxi` `9.2–13.4 m/s`, `sedan` `9.8–14.2 m/s`, `plow` `6.4–9.2 m/s`, `truck` `7.5–10.6 m/s`, `holiday_truck` `6.5–9.0 m/s`; tăng `maxYawRate: 3.1`, phanh sớm hơn (`7.2m` gap) → **0 va chạm cùng tuyến trong 60 giây**.
+  - Thêm sự kiện **`nearMiss` (`Close call!!`)** khi xe chạy nhanh (`≥ 7.5 m/s`) sượt sát cầu tuyết nhỏ: rung camera nhẹ, phun xoáy tuyết, âm gió Doppler + còi xe giật mình và **viền cam-đỏ adrenaline** (`uNearMissPulse`) trong `postProcess.js`.
+  - Kéo dài & tăng sáng nón đèn pha xe (`15.5m`, opacity `0.34`) để luồng xe lao tới tạo cảm giác hồi hộp khi qua đường.
+- **Thêm 3 Custom GLSL Shader mới (tổng cộng 11 shader file!):**
+  - **[pineSnow.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/pineSnow.js):** Cây thông instanced đung đưa theo gió, phủ tuyết dày mặt trên, viền cực quang & **đèn nháy Giáng sinh nhiều màu** gắn trực tiếp trên tán cây.
+  - **[neonSign.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/neonSign.js):** Biển neon ống thủy tinh sáng lõi trắng plasma, rung/nhấp nháy điện nhẹ & vệt sáng quét qua bề mặt.
+  - **[roadMarking.js](file:///d:/Codex/Projects/SnowballShowdown-Dev/src/shaders/roadMarking.js):** Vạch kẻ đường & vạch qua đường 4 hướng phủ bụi tuyết, lấp lánh sương giá và **nhịp sáng cảnh báo dịu** trên crosswalk.
+- **Kiểm thử & Đóng gói v11:**
+  - `node --check` 12 tệp chỉnh sửa/tạo mới: **đạt**.
+  - `npm.cmd test`: **32/32 đạt** (`436 ms`, thêm test `v11` kiểm tra tốc độ xe nhanh, tắt `hop`, và phát `nearMiss`).
+  - `npm.cmd run build`: sạch (`1.94 s`, `31 modules`, **`0` ký tự tiếng Việt** sót).
+  - Đóng gói lại [frostpaw-roll-itch.zip](file:///d:/Codex/Projects/SnowballShowdown-Dev/builds/frostpaw-roll-itch.zip) (`239,849` bytes, chuẩn POSIX `/`).

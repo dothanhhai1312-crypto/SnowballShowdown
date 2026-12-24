@@ -5,6 +5,9 @@ import { createSteamPlumeMaterial } from '../shaders/blizzardParticles.js';
 import { createBillboardMaterial, updateBillboardUniforms } from '../shaders/nycBillboard.js';
 import { createSkyscraperWindowMaterial, updateSkyscraperWindowUniforms } from '../shaders/buildingGlass.js';
 import { createMagicSparkleMaterial, updateMagicSparkleUniforms } from '../shaders/santaMagic.js';
+import { createPineSnowMaterial, updatePineSnowUniforms } from '../shaders/pineSnow.js';
+import { createNeonTubeMaterial, updateNeonTubeUniforms } from '../shaders/neonSign.js';
+import { createRoadMarkingMaterial, updateRoadMarkingUniforms } from '../shaders/roadMarking.js';
 import { createEdibleRingMaterial, updateEdibleRingUniforms } from '../shaders/edibleRing.js';
 import {
   createLampHaloMaterial,
@@ -1406,22 +1409,17 @@ export class WorldRenderer {
       metalness: 0.78,
     });
     this.lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd78c });
-    this.roadLineMat = new THREE.MeshBasicMaterial({
+    this.roadLineMat = createRoadMarkingMaterial({
       color: 0xd9b355,
-      transparent: true,
-      opacity: 0.48,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
+      opacity: 0.58,
+      isCrosswalk: false,
     });
-    this.crosswalkMat = new THREE.MeshBasicMaterial({
-      color: 0xdbe6f6,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
+    this.crosswalkMat = createRoadMarkingMaterial({
+      color: 0xe6effc,
+      opacity: 0.52,
+      isCrosswalk: true,
     });
+    this.pineSnowMat = createPineSnowMaterial();
 
     this.grateTex = createGrateTexture();
     this.grateMat = new THREE.MeshStandardMaterial({
@@ -1442,7 +1440,7 @@ export class WorldRenderer {
     });
     this.headlightConeMat = createVolumetricConeMaterial({
       color: 0xffe6ba,
-      opacity: 0.26,
+      opacity: 0.34,
       isHeadlight: true,
     });
     this.steamMat = createSteamPlumeMaterial();
@@ -1450,8 +1448,8 @@ export class WorldRenderer {
     this.lampConeGeo = new THREE.ConeGeometry(4.4, 6.8, 18, 1, true);
     this.lampConeGeo.translate(0, -3.4, 0);
 
-    this.headlightConeGeo = new THREE.ConeGeometry(1.75, 11.5, 16, 1, true);
-    this.headlightConeGeo.translate(0, -5.75, 0);
+    this.headlightConeGeo = new THREE.ConeGeometry(2.05, 15.5, 16, 1, true);
+    this.headlightConeGeo.translate(0, -7.75, 0);
     // -PI/2 rotates apex->base forward along vehicle +Z
     this.headlightConeGeo.rotateX(-Math.PI / 2);
 
@@ -1505,7 +1503,7 @@ export class WorldRenderer {
     const key = `${colorHex}_${idx}`;
     if (!this.neonMatCache.has(key)) {
       const tex = createNeonSignTexture(colorHex, idx);
-      const mat = new THREE.MeshBasicMaterial({ map: tex });
+      const mat = createNeonTubeMaterial(colorHex, tex, idx * 2.13 + (colorHex % 7) * 0.41);
       this.neonMatCache.set(key, mat);
     }
     return this.neonMatCache.get(key);
@@ -2173,8 +2171,8 @@ export class WorldRenderer {
     const pineMat = new THREE.MeshStandardMaterial({ color: 0x1a382c, roughness: 0.9 });
 
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
-    const tier1 = new THREE.InstancedMesh(pine1Geo, pineMat, trees.length);
-    const tier2 = new THREE.InstancedMesh(pine2Geo, pineMat, trees.length);
+    const tier1 = new THREE.InstancedMesh(pine1Geo, this.pineSnowMat, trees.length);
+    const tier2 = new THREE.InstancedMesh(pine2Geo, this.pineSnowMat, trees.length);
     const caps = new THREE.InstancedMesh(snowCapGeo, this.roofSnowMat, trees.length);
 
     this._treeOrigMatrices = [];
@@ -3844,6 +3842,21 @@ export class WorldRenderer {
       gustStrength: effectiveWind,
     });
 
+    if (this.pineSnowMat) {
+      updatePineSnowUniforms(this.pineSnowMat, {
+        time: t,
+        windX,
+        windZ,
+        windStrength: effectiveWind,
+        lamps: nearestLamps,
+      });
+    }
+    updateRoadMarkingUniforms(this.roadLineMat, { time: t, windStrength: effectiveWind });
+    updateRoadMarkingUniforms(this.crosswalkMat, { time: t, windStrength: effectiveWind });
+    for (const m of this.neonMatCache.values()) {
+      updateNeonTubeUniforms(m, { time: t });
+    }
+
     if (this.steamMat.uniforms) {
       this.steamMat.uniforms.uTime.value = t;
       this.steamMat.uniforms.uWindVec.value.set(windX, windZ);
@@ -4046,6 +4059,7 @@ export class WorldRenderer {
     this.lampBulbMat.dispose();
     this.roadLineMat.dispose();
     this.crosswalkMat.dispose();
+    if (this.pineSnowMat) this.pineSnowMat.dispose();
     this.lampConeMat.dispose();
     this.headlightConeMat.dispose();
     this.steamMat.dispose();
@@ -4058,6 +4072,7 @@ export class WorldRenderer {
     if (this.lampHaloMat) this.lampHaloMat.dispose();
     if (this.statueAuraMat) this.statueAuraMat.dispose();
     for (const m of this.neonMatCache.values()) {
+      if (m.uniforms?.uMap?.value) m.uniforms.uMap.value.dispose();
       if (m.map) m.map.dispose();
       m.dispose();
     }
