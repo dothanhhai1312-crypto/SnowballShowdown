@@ -84,6 +84,8 @@ export class SceneManager {
     this._shakeAmount = 0;
     this._shatterFlash = 0;
     this._pickupPop = 0;
+    this._squashY = 0;
+    this._squashVel = 0;
     this._fleeSprayTimer = 0;
     this._stuckMeshes = new Map();
     this._firstFrame = true;
@@ -419,6 +421,43 @@ export class SceneManager {
             gravity: 5.0,
           });
           break;
+        case 'hop':
+          this._squashY = Math.min(0.28, 0.22);
+          this._squashVel = 0;
+          this._spawnBurst(ball.x, ball.y - ball.radius * 0.85, ball.z, 18, {
+            speed: 3.6,
+            upward: 1.5,
+            size: 0.2 + ball.radius * 0.06,
+            color: ev.rampBoosted ? 0x7ef5ff : 0xeaf5ff,
+            life: 0.55,
+            gravity: 5.5,
+          });
+          break;
+        case 'land': {
+          const imp = ev.impact || 0.5;
+          this._squashY = -Math.min(0.26, 0.14 + imp * 0.14);
+          this._squashVel = 0;
+          this._shakeAmount = Math.max(this._shakeAmount, 0.05 + imp * 0.08);
+          this._spawnBurst(ball.x, ball.y - ball.radius * 0.88, ball.z, 24, {
+            speed: 3.8 + imp * 2.0,
+            upward: 2.0 + imp * 1.2,
+            size: 0.18 + ball.radius * 0.07,
+            color: 0xe6f2ff,
+            life: 0.58,
+            gravity: 7.5,
+          });
+          break;
+        }
+        case 'drift':
+          this._spawnBurst(ball.x, ball.y - ball.radius * 0.8, ball.z, 8, {
+            speed: 2.8 + (ev.intensity || 0.5) * 1.8,
+            upward: 1.8,
+            size: 0.16 + ball.radius * 0.05,
+            color: 0xeaf5ff,
+            life: 0.42,
+            gravity: 6.2,
+          });
+          break;
         case 'shatter':
           this._shakeAmount = Math.max(this._shakeAmount, 0.65);
           this._shatterFlash = 1.0;
@@ -519,9 +558,27 @@ export class SceneManager {
       }
     }
 
-    // 1. Update rolling trail map.
+    // 1. Update rolling trail map (skip while airborne during a hop!).
     const onSnow = !surface || surface.surface === 'snow' || surface.zone === 'park';
-    this.trailMap.update(b.x, b.z, b.radius, onSnow && !sim.gameOver, safeDt);
+    this.trailMap.update(b.x, b.z, b.radius, onSnow && b.grounded !== false && !sim.gameOver, safeDt);
+
+    // Rapid snow rooster-tail spray while scurry-sprinting on the ground!
+    if ((b.sprintLevel || 0) > 0.25 && b.grounded !== false && speed > 2.2 && !sim.gameOver) {
+      this._spawnBurst(
+        b.x - ((b.vx || 0) / Math.max(0.5, speed)) * b.radius * 0.85,
+        b.y - b.radius * 0.72,
+        b.z - ((b.vz || 0) / Math.max(0.5, speed)) * b.radius * 0.85,
+        2,
+        {
+          speed: 2.2,
+          upward: 2.4,
+          size: 0.15 + b.radius * 0.05,
+          life: 0.36,
+          color: 0xf0f8ff,
+          gravity: 5.8,
+        }
+      );
+    }
 
     // 2. Sync static NYC world pools, vehicles, LED billboards, steam vents, and lights.
     const nearestLamps = this.worldRenderer.update(sim, safeDt, renderState);
@@ -535,10 +592,16 @@ export class SceneManager {
     const isShattered = sim.gameOver && sim.failReason === 'shattered';
     this.snowballMesh.visible = !isShattered;
     this._pickupPop = Math.max(0, this._pickupPop - safeDt * 0.32);
+    // Spring-damped squash-and-stretch on hop takeoff & landing
+    const springAcc = -this._squashY * 140 - this._squashVel * 14;
+    this._squashVel += springAcc * safeDt;
+    this._squashY = THREE.MathUtils.clamp(this._squashY + this._squashVel * safeDt, -0.32, 0.32);
     const baseR = Math.max(0.05, b.radius);
     const popS = 1 + this._pickupPop;
     const popY = 1 - this._pickupPop * 0.32;
-    this.snowballMesh.scale.set(baseR * popS, baseR * popY, baseR * popS);
+    const sx = baseR * popS * (1 - this._squashY * 0.45);
+    const sy = baseR * popY * (1 + this._squashY);
+    this.snowballMesh.scale.set(sx, sy, sx);
     this._syncStuckDebris(sim, b.radius);
 
     const primaryLamp = nearestLamps.length > 0 ? nearestLamps[0] : { x: b.x + 5, y: 6.5, z: b.z + 3, color: 0xffb347 };
@@ -618,11 +681,12 @@ export class SceneManager {
     const screenWindY = -wnx * Math.sin(yaw) - wnz * Math.cos(yaw);
 
     const boostFov = (sim.rampBoostTimer || 0) > 0 ? Math.min(5.5, (sim.rampBoostTimer || 0) * 2.4) : 0;
+    const sprintFov = (b.sprintLevel || 0) * 3.8;
     const stormFovBoost = windStr * 3.5 + windWarn * 0.85;
     const targetFov = THREE.MathUtils.clamp(
-      54 + (speed - 2.0) * 0.72 + Math.max(0, r - 2.0) * 1.1 + stormFovBoost + boostFov,
+      54 + (speed - 2.0) * 0.72 + Math.max(0, r - 2.0) * 1.1 + stormFovBoost + boostFov + sprintFov,
       54,
-      72
+      74
     );
     this._smoothedFov += (targetFov - this._smoothedFov) * (1 - Math.exp(-5.0 * safeDt));
     if (Math.abs(this.camera.fov - this._smoothedFov) > 0.02) {
@@ -790,6 +854,8 @@ export class SceneManager {
     this._shakeAmount = 0;
     this._shatterFlash = 0;
     this._pickupPop = 0;
+    this._squashY = 0;
+    this._squashVel = 0;
     this._fleeSprayTimer = 0;
     this._steamTimer = 0;
 

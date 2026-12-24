@@ -52,6 +52,7 @@ export class SoundEngine {
     this._lastCurbTime = -10;
     this._lastHornTime = -10;
     this._lastBoostTime = -10;
+    this._lastDriftTime = -10;
   }
 
   /** Khởi tạo & mở khóa AudioContext trong tương tác người dùng đầu tiên. */
@@ -424,6 +425,18 @@ export class SoundEngine {
           if (this._elapsed - this._lastBoostTime > 0.8) {
             this._playRampBoostWhoosh();
             this._lastBoostTime = this._elapsed;
+          }
+          break;
+        case 'hop':
+          this._playHop(ev);
+          break;
+        case 'land':
+          this._playLand(ev);
+          break;
+        case 'drift':
+          if (this._elapsed - this._lastDriftTime > 0.16) {
+            this._playDrift(ev);
+            this._lastDriftTime = this._elapsed;
           }
           break;
         case 'gustWarning':
@@ -1138,10 +1151,110 @@ export class SoundEngine {
     }
   }
 
+  _playHop(ev) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const boosted = Boolean(ev?.rampBoosted);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(boosted ? 240 : 195, now);
+    osc.frequency.exponentialRampToValueAtTime(boosted ? 620 : 440, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(boosted ? 0.18 : 0.14, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.22);
+
+    this._noiseBurst({
+      start: now,
+      duration: 0.11,
+      filterType: 'bandpass',
+      freqStart: 900,
+      freqEnd: 2400,
+      q: 1.5,
+      gain: 0.09,
+    });
+  }
+
+  _playLand(ev) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const imp = Math.max(0.25, Math.min(1, ev?.impact ?? 0.5));
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    g.gain.setValueAtTime(0.22 * imp, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.17);
+
+    this._noiseBurst({
+      start: now,
+      duration: 0.14,
+      filterType: 'lowpass',
+      freqStart: 1200,
+      freqEnd: 280,
+      q: 0.9,
+      gain: 0.18 * imp,
+    });
+  }
+
+  _playDrift(ev) {
+    const now = this.ctx.currentTime;
+    const intensity = Math.max(0.3, Math.min(1, ev?.intensity ?? 0.5));
+    this._noiseBurst({
+      start: now,
+      duration: 0.13,
+      filterType: 'bandpass',
+      freqStart: 1700,
+      freqEnd: 950,
+      q: 2.2,
+      gain: 0.085 * intensity,
+      attack: 0.02,
+    });
+  }
+
   _playCarHorn(ev) {
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const pitchScale = ev?.vehicleType === 'plow' ? 0.78 : 0.96 + Math.random() * 0.1;
+    const vt = ev?.vehicleType;
+    if (vt === 'truck' || vt === 'holiday_truck') {
+      // Deep dual-tone NYC air horn for box trucks & giant Christmas semis!
+      const dur = vt === 'holiday_truck' ? 0.36 : 0.24;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 780;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+      g.gain.setValueAtTime(0.12, now + dur - 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      const o1 = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      o1.type = 'sawtooth';
+      o2.type = 'triangle';
+      o1.frequency.value = vt === 'holiday_truck' ? 164 : 185;
+      o2.frequency.value = vt === 'holiday_truck' ? 207 : 233;
+      o1.connect(lp);
+      o2.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterGain);
+      o1.start(now);
+      o2.start(now);
+      o1.stop(now + dur + 0.02);
+      o2.stop(now + dur + 0.02);
+      return;
+    }
+
+    const pitchScale = vt === 'plow' ? 0.78 : 0.96 + Math.random() * 0.1;
     // Còi kép NYC hoảng loạn "beep-beep!" (~415 Hz + ~518 Hz qua bandpass)
     const beeps = [
       { offset: 0, dur: 0.12 },

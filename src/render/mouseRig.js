@@ -458,6 +458,8 @@ export class MouseRig {
     const targetHeading = Number.isFinite(mouse.heading) ? mouse.heading : this._prevHeading;
     this._prevHeading = targetHeading;
     const scramble = THREE.MathUtils.clamp(mouse.scramble || 0, 0, 1);
+    const sprint = THREE.MathUtils.clamp(ball.sprintLevel || 0, 0, 1);
+    const airLift = THREE.MathUtils.clamp((ball.airHeight || 0) / 1.4, 0, 1);
 
     const leanX = mouse.leanX !== undefined ? mouse.leanX : bx;
     const leanZ = mouse.leanZ !== undefined ? mouse.leanZ : bz;
@@ -468,50 +470,52 @@ export class MouseRig {
 
     this.mousePivot.rotation.y = targetHeading;
     this.mousePivot.rotation.z =
-      -localLeanX * (0.42 - crouch * 0.14) + Math.sin(this._time * 22) * scramble * 0.14 + this._fallTilt;
+      -localLeanX * (0.42 - crouch * 0.14) + Math.sin(this._time * 22) * (scramble + sprint * 0.45) * 0.14 + this._fallTilt;
     this.mousePivot.rotation.x =
-      localLeanZ * (0.28 - crouch * 0.1) + crouch * 0.16 + Math.cos(this._time * 18) * scramble * 0.08;
+      localLeanZ * (0.28 - crouch * 0.1) + crouch * 0.16 + sprint * 0.24 - airLift * 0.18 + Math.cos(this._time * 18) * scramble * 0.08;
 
-    // Running bounce + low tucked brace stance when holding Space/Shift.
+    // Running bounce + low tucked brace stance + hamster-wheel sprint stretch + airborne hop lift.
     const speed = Math.hypot(ball.vx || 0, ball.vz || 0);
     const runPhase = mouse.runPhase || 0;
-    const hopAmp = Math.min(0.024, speed * 0.0038 + scramble * 0.016) * (1 - crouch * 0.72);
-    this.bodyGroup.position.y = 0.095 - crouch * 0.038 + Math.abs(Math.sin(runPhase)) * hopAmp;
+    const hopAmp = Math.min(0.032, speed * 0.0042 + (scramble + sprint * 0.8) * 0.016) * (1 - crouch * 0.72);
+    this.bodyGroup.position.y = 0.095 - crouch * 0.038 + airLift * 0.055 + Math.abs(Math.sin(runPhase)) * hopAmp;
     this.bodyGroup.scale.set(
-      1.0 + crouch * 0.14,
-      1.0 - crouch * 0.22,
-      1.0 + crouch * 0.08
+      1.0 + crouch * 0.14 - sprint * 0.06,
+      1.0 - crouch * 0.22 - sprint * 0.08 + airLift * 0.12,
+      1.0 + crouch * 0.08 + sprint * 0.14
     );
 
-    // Animated head bob & curious/tucked ear posture.
-    this.headGroup.rotation.x = -0.06 - crouch * 0.12 + Math.sin(runPhase * 2) * 0.04;
-    this.headGroup.rotation.z = Math.sin(this._time * 6 + scramble * 10) * (0.04 + scramble * 0.08);
-    this.ears[0].rotation.x = -0.18 - crouch * 0.34 + Math.sin(this._time * 8) * 0.06;
-    this.ears[1].rotation.x = -0.18 - crouch * 0.34 + Math.cos(this._time * 7.2) * 0.06;
+    // Animated head bob & curious/tucked/perked ear posture.
+    this.headGroup.rotation.x = -0.06 - crouch * 0.12 + sprint * 0.12 - airLift * 0.18 + Math.sin(runPhase * 2) * 0.04;
+    this.headGroup.rotation.z = Math.sin(this._time * 6 + (scramble + sprint * 0.5) * 10) * (0.04 + scramble * 0.08);
+    this.ears[0].rotation.x = -0.18 - crouch * 0.34 - sprint * 0.28 + airLift * 0.32 + Math.sin(this._time * 8) * 0.06;
+    this.ears[1].rotation.x = -0.18 - crouch * 0.34 - sprint * 0.28 + airLift * 0.32 + Math.cos(this._time * 7.2) * 0.06;
 
-    // 4 animated scrambling paws driven by runPhase (spreads wider when bracing).
-    const stride = THREE.MathUtils.clamp(speed * 0.14 + scramble * 0.72, 0.08, 1.08) * (1 - crouch * 0.48);
+    // 4 animated scrambling paws driven by runPhase (frantic hamster wheel on sprint, flared up mid-air!).
+    const stride = THREE.MathUtils.clamp(speed * 0.14 + scramble * 0.72 + sprint * 0.55, 0.08, 1.45) * (1 - crouch * 0.48);
     for (const paw of this.paws) {
       const s = Math.sin(runPhase + paw.phase);
-      paw.pivot.rotation.x = s * stride * 0.85 - crouch * 0.22;
-      paw.pivot.position.y = 0.048 - crouch * 0.018 + Math.max(0, Math.cos(runPhase + paw.phase)) * 0.02 * stride;
-      paw.pivot.position.x = paw.side * (0.062 + crouch * 0.022);
+      const isFront = paw.pivot.position.z > 0;
+      const airFlare = airLift * (isFront ? -0.95 : 0.65);
+      paw.pivot.rotation.x = s * stride * 0.85 * (1 - airLift * 0.55) - crouch * 0.22 + airFlare;
+      paw.pivot.position.y = 0.048 - crouch * 0.018 + (isFront ? airLift * 0.032 : 0) + Math.max(0, Math.cos(runPhase + paw.phase)) * 0.02 * stride;
+      paw.pivot.position.x = paw.side * (0.062 + crouch * 0.022 + airLift * 0.018);
     }
 
-    // Articulated swaying tail driven by tailWag + instability (tucks low when bracing).
+    // Articulated swaying tail driven by tailWag + instability (tucks low when bracing, arcs back on hop).
     const tailWag = mouse.tailWag || 0;
-    const wagAmp = (0.18 + scramble * 0.42) * (1 - crouch * 0.3);
+    const wagAmp = (0.18 + scramble * 0.42 + sprint * 0.25) * (1 - crouch * 0.3);
     for (let i = 0; i < this.tailSegs.length; i++) {
       const seg = this.tailSegs[i];
       const wave = Math.sin(tailWag - i * 0.65);
       seg.rotation.y = wave * wagAmp * (0.7 + i * 0.25);
-      seg.rotation.x = (i === 0 ? 0.22 - crouch * 0.32 : 0.04) + Math.cos(tailWag * 0.7 - i * 0.5) * 0.08;
+      seg.rotation.x = (i === 0 ? 0.22 - crouch * 0.32 - airLift * 0.35 : 0.04) + Math.cos(tailWag * 0.7 - i * 0.5) * 0.08;
     }
 
     // Cozy red scarf acts as a living wind vane — streams straight downwind even in gentle warning breeze!
     const rawWindStr = wind ? wind.strength || 0 : 0;
     const warnLvl = wind ? wind.warningLevel || 0 : 0;
-    const effectiveWind = Math.max(rawWindStr, warnLvl * 0.48);
+    const effectiveWind = Math.max(rawWindStr, warnLvl * 0.48, sprint * 0.55);
     const windX = wind ? wind.dirX || 0 : 1;
     const windZ = wind ? wind.dirZ || 0 : 0;
     const wLen = Math.hypot(windX, windZ) || 1;
@@ -541,8 +545,8 @@ export class MouseRig {
 
     // Subtle ear tuck against breeze (natural wind cue!).
     const earBreeze = effectiveWind * 0.32;
-    this.ears[0].rotation.x = -0.18 - crouch * 0.34 - earBreeze + Math.sin(this._time * (8 + effectiveWind * 10)) * 0.06;
-    this.ears[1].rotation.x = -0.18 - crouch * 0.34 - earBreeze + Math.cos(this._time * (7.2 + effectiveWind * 10)) * 0.06;
+    this.ears[0].rotation.x = -0.18 - crouch * 0.34 - sprint * 0.28 + airLift * 0.32 - earBreeze + Math.sin(this._time * (8 + effectiveWind * 10)) * 0.06;
+    this.ears[1].rotation.x = -0.18 - crouch * 0.34 - sprint * 0.28 + airLift * 0.32 - earBreeze + Math.cos(this._time * (7.2 + effectiveWind * 10)) * 0.06;
   }
 
   dispose() {

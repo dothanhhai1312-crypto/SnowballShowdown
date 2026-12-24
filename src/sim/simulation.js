@@ -134,7 +134,13 @@ export class GameSimulation {
       y: initSurf.height + startR,
       z: startZ,
       vx: 0,
+      vy: 0,
       vz: 0,
+      airHeight: 0,
+      grounded: true,
+      hopCooldown: 0,
+      sprintLevel: 0,
+      driftIntensity: 0,
       radius: startR,
       maxRadius: startR,
       integrity: 1.0,
@@ -161,6 +167,9 @@ export class GameSimulation {
       x: this.ball.x,
       y: this.ball.y,
       z: this.ball.z,
+      airHeight: this.ball.airHeight,
+      sprintLevel: this.ball.sprintLevel,
+      driftIntensity: this.ball.driftIntensity,
       radius: this.ball.radius,
       quat: { ...this.ball.quat },
     };
@@ -223,6 +232,9 @@ export class GameSimulation {
     this._prevVz = 0;
     this._meltEventCooldown = 0;
     this._steamEventCooldown = 0;
+    this._coyoteTimer = 0;
+    this._hopBufferTimer = 0;
+    this._driftEventCooldown = 0;
     this._lastTrailX = startX;
     this._lastTrailZ = startZ;
     this._lastPosX = startX;
@@ -237,6 +249,9 @@ export class GameSimulation {
     this.prevBall.x = this.ball.x;
     this.prevBall.y = this.ball.y;
     this.prevBall.z = this.ball.z;
+    this.prevBall.airHeight = this.ball.airHeight;
+    this.prevBall.sprintLevel = this.ball.sprintLevel;
+    this.prevBall.driftIntensity = this.ball.driftIntensity;
     this.prevBall.radius = this.ball.radius;
     this.prevBall.quat.x = this.ball.quat.x;
     this.prevBall.quat.y = this.ball.quat.y;
@@ -269,6 +284,9 @@ export class GameSimulation {
         x: lerp(pb.x, b.x, t),
         y: lerp(pb.y, b.y, t),
         z: lerp(pb.z, b.z, t),
+        airHeight: lerp(pb.airHeight ?? 0, b.airHeight ?? 0, t),
+        sprintLevel: lerp(pb.sprintLevel ?? 0, b.sprintLevel ?? 0, t),
+        driftIntensity: lerp(pb.driftIntensity ?? 0, b.driftIntensity ?? 0, t),
         radius: lerp(pb.radius, b.radius, t),
         quat: quatSlerp(pb.quat, b.quat, t),
       },
@@ -1083,7 +1101,12 @@ export class GameSimulation {
 
         b.x = wx;
         b.z = wz;
-        const effectiveImpact = v.type === 'plow' ? Math.max(relSpeed, CONFIG.ball.shatterImpactSpeed) : relSpeed;
+        const effectiveImpact =
+          v.type === 'plow'
+            ? Math.max(relSpeed, CONFIG.ball.shatterImpactSpeed)
+            : v.type === 'holiday_truck' || v.type === 'truck'
+              ? relSpeed * 1.15
+              : relSpeed;
         if (this._applyHardBump('vehicle', nx, nz, effectiveImpact, events, 1.8)) return;
       }
     }
@@ -1100,6 +1123,7 @@ export class GameSimulation {
     this.time += stepDt;
     this._meltEventCooldown = Math.max(0, this._meltEventCooldown - stepDt);
     this._steamEventCooldown = Math.max(0, this._steamEventCooldown - stepDt);
+    this._driftEventCooldown = Math.max(0, this._driftEventCooldown - stepDt);
     this.rampBoostTimer = Math.max(0, this.rampBoostTimer - stepDt);
     this._rampBoostCooldown = Math.max(0, this._rampBoostCooldown - stepDt);
 
@@ -1116,6 +1140,23 @@ export class GameSimulation {
     const rawRight = clamp(Number(input.right) || 0, -1, 1);
     const yaw = Number.isFinite(input.cameraYaw) ? input.cameraYaw : CONFIG.ball.startCameraYaw;
     const brace = Boolean(input.brace);
+    const sprint = Boolean(input.sprint) && !brace;
+    const hopPressed = Boolean(input.hop);
+
+    b.hopCooldown = Math.max(0, b.hopCooldown - stepDt);
+    if (b.grounded) {
+      this._coyoteTimer = bCfg.hopCoyoteTime;
+    } else {
+      this._coyoteTimer = Math.max(0, this._coyoteTimer - stepDt);
+    }
+    if (hopPressed) {
+      this._hopBufferTimer = bCfg.hopBufferTime;
+    } else {
+      this._hopBufferTimer = Math.max(0, this._hopBufferTimer - stepDt);
+    }
+
+    const sprintTarget = sprint ? 1.0 : 0.0;
+    b.sprintLevel += (sprintTarget - b.sprintLevel) * (1 - Math.exp(-bCfg.sprintRampRate * stepDt));
 
     const fx = -Math.sin(yaw);
     const fz = -Math.cos(yaw);
@@ -1139,12 +1180,27 @@ export class GameSimulation {
 
     const surf = this.world.getSurfaceInfo(b.x, b.z);
     this.surface = surf;
-    const onIce = surf.surface === 'ice';
-    const onSalt = surf.surface === 'salt';
-    const inSteam = surf.surface === 'steam';
-    const onSnow = surf.surface === 'snow';
 
-    if (surf.onSidewalk !== this._lastOnSidewalk && surf.zone !== 'ramp' && surf.zone !== 'park') {
+    // Snowball Hop launch (supports coyote time + input buffer + ramp launch boost!)
+    if (this._hopBufferTimer > 0 && this._coyoteTimer > 0 && b.hopCooldown <= 0) {
+      const rampLaunch = surf.zone === 'ramp' || this.rampBoostTimer > 0.5 ? bCfg.hopRampMult : 1.0;
+      const rDeltaHop = Math.max(0, b.radius - bCfg.startRadius);
+      b.vy = (bCfg.hopVelocity + rDeltaHop * bCfg.hopRadiusBonus) * rampLaunch;
+      b.grounded = false;
+      b.airHeight = Math.max(b.airHeight, 0.04);
+      b.hopCooldown = bCfg.hopCooldown;
+      this._coyoteTimer = 0;
+      this._hopBufferTimer = 0;
+      events.push({ type: 'hop', x: b.x, y: b.y, z: b.z, rampBoosted: rampLaunch > 1 });
+    }
+
+    const airborne = !b.grounded || b.airHeight > 0.22;
+    const onIce = !airborne && surf.surface === 'ice';
+    const onSalt = !airborne && surf.surface === 'salt';
+    const inSteam = !airborne && surf.surface === 'steam';
+    const onSnow = !airborne && surf.surface === 'snow';
+
+    if (!airborne && surf.onSidewalk !== this._lastOnSidewalk && surf.zone !== 'ramp' && surf.zone !== 'park') {
       const goingUp = surf.onSidewalk;
       const spd = Math.hypot(b.vx, b.vz);
       const impact = clamp(spd / 5.5, 0.25, 1.15);
@@ -1181,7 +1237,8 @@ export class GameSimulation {
     const targetBz = this._smoothInZ * targetScale;
 
     const toppleBoostScale = this.rampBoostTimer > 0 ? 0.55 : 1.0;
-    const toppleK = balCfg.gravityTopple * (1 + sizeFactor * balCfg.sizeToppleScale) * lerp(1.0, balCfg.braceToppleMult, m.crouch) * toppleBoostScale;
+    const sprintToppleScale = lerp(1.0, bCfg.sprintToppleMult, b.sprintLevel);
+    const toppleK = balCfg.gravityTopple * (1 + sizeFactor * balCfg.sizeToppleScale) * lerp(1.0, balCfg.braceToppleMult, m.crouch) * toppleBoostScale * sprintToppleScale;
     let abx = m.bx * toppleK;
     let abz = m.bz * toppleK;
 
@@ -1269,10 +1326,12 @@ export class GameSimulation {
       }
     }
     const sizeInertia = Math.pow(b.radius / bCfg.startRadius, 0.25);
-    const driveAccel = (bCfg.accelBase / sizeInertia) * (onIce ? 0.56 : 1.0);
-    const pawPush = (bCfg.pawPushBase / sizeInertia) * (onIce ? 0.42 : 1.0);
+    const sprintAccelScale = lerp(1.0, bCfg.sprintAccelMult, b.sprintLevel);
+    const sprintSpeedScale = lerp(1.0, bCfg.sprintSpeedMult, b.sprintLevel);
+    const driveAccel = (bCfg.accelBase / sizeInertia) * (onIce ? 0.56 : 1.0) * sprintAccelScale;
+    const pawPush = (bCfg.pawPushBase / sizeInertia) * (onIce ? 0.42 : 1.0) * sprintAccelScale;
     const baseMaxSpeed = bCfg.maxSpeedBase + radiusDelta * bCfg.maxSpeedBonusPerRadius;
-    const maxSpeed = this.rampBoostTimer > 0 ? baseMaxSpeed * 1.38 : baseMaxSpeed;
+    const maxSpeed = (this.rampBoostTimer > 0 ? baseMaxSpeed * 1.38 : baseMaxSpeed) * sprintSpeedScale;
 
     let ballAx = m.bx * driveAccel + this._smoothInX * pawPush;
     let ballAz = m.bz * driveAccel + this._smoothInZ * pawPush;
@@ -1300,16 +1359,26 @@ export class GameSimulation {
     b.vz += ballAz * stepDt;
 
     const smoothLen = Math.hypot(this._smoothInX, this._smoothInZ);
+    const preDriftSpeed = Math.hypot(b.vx, b.vz);
+    let targetDrift = 0;
     if (smoothLen > 0.15) {
       const dxDir = this._smoothInX / smoothLen;
       const dzDir = this._smoothInZ / smoothLen;
       const latX = -dzDir;
       const latZ = dxDir;
       const vLat = b.vx * latX + b.vz * latZ;
-      const latGrip = onIce ? bCfg.lateralGripIce : bCfg.lateralGripSnow;
+      if (!airborne && smoothLen > 0.25 && preDriftSpeed > 3.5) {
+        targetDrift = clamp((Math.abs(vLat) - 1.8) / 4.5, 0, 1);
+      }
+      const latGrip = airborne ? 0.4 : (onIce ? bCfg.lateralGripIce : bCfg.lateralGripSnow);
       const latRemove = vLat * (1 - Math.exp(-latGrip * stepDt));
       b.vx -= latX * latRemove;
       b.vz -= latZ * latRemove;
+    }
+    b.driftIntensity += (targetDrift - b.driftIntensity) * (1 - Math.exp(-12.0 * stepDt));
+    if (b.driftIntensity > 0.35 && this._driftEventCooldown <= 0 && !airborne) {
+      this._driftEventCooldown = 0.14;
+      events.push({ type: 'drift', intensity: b.driftIntensity, x: b.x, y: b.y, z: b.z });
     }
 
     const baseDrag =
@@ -1347,7 +1416,23 @@ export class GameSimulation {
 
     const afterSurf = this.world.getSurfaceInfo(b.x, b.z);
     this.surface = afterSurf;
-    b.y = afterSurf.height + b.radius;
+
+    // Vertical hop integration & landing event
+    if (!b.grounded || b.airHeight > 0 || b.vy > 0) {
+      b.vy -= bCfg.hopGravity * stepDt;
+      b.airHeight += b.vy * stepDt;
+      if (b.airHeight <= 0) {
+        const impact = clamp(-b.vy / 12.0, 0.25, 1.0);
+        const wasAirborne = !b.grounded;
+        b.airHeight = 0;
+        b.vy = 0;
+        b.grounded = true;
+        if (wasAirborne) {
+          events.push({ type: 'land', impact, x: b.x, y: afterSurf.height + b.radius, z: b.z });
+        }
+      }
+    }
+    b.y = afterSurf.height + b.radius + b.airHeight;
 
     this.distance += Math.hypot(b.x - this._lastPosX, b.z - this._lastPosZ);
     this._lastPosX = b.x;
@@ -1417,7 +1502,7 @@ export class GameSimulation {
     if (finalSpeed > 0.32) targetHeading = Math.atan2(b.vx, b.vz);
     else if (smoothLen > 0.15) targetHeading = Math.atan2(this._smoothInX, this._smoothInZ);
     m.heading = lerpAngle(m.heading, targetHeading, 1 - Math.exp(-10.5 * stepDt));
-    m.runPhase += (finalSpeed * 3.1 + m.scramble * 7.5 + 0.5) * stepDt;
+    m.runPhase += (finalSpeed * 3.1 + m.scramble * 7.5 + 0.5) * (1 + b.sprintLevel * 0.85) * stepDt;
     m.tailWag += (2.8 + m.scramble * 12.0 + this.wind.strength * 4.0) * stepDt;
 
     // 9. Failure checks (crisp 0.06s fallGraceTime)

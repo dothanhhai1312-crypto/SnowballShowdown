@@ -574,24 +574,133 @@ export const SIM_TESTS = [
     },
   },
   {
-    name: 'bustling Midtown traffic (36 vehicles: taxis, black sedans, plows) & sedan absorption',
+    name: 'bustling Midtown traffic (54 vehicles: taxis, sedans, plows, box trucks, holiday semis) & zero 60s overlaps',
     run() {
       const sim = new GameSimulation(20261224);
       const vehicles = sim.world.vehicles;
-      assert(vehicles.length >= 30, `Expected 30+ bustling NYC vehicles, got ${vehicles.length}`);
+      assert(vehicles.length >= 50, `Expected 50+ bustling NYC vehicles, got ${vehicles.length}`);
       const taxis = vehicles.filter((v) => v.type === 'taxi').length;
       const sedans = vehicles.filter((v) => v.type === 'sedan').length;
       const plows = vehicles.filter((v) => v.type === 'plow').length;
-      assert(taxis >= 18 && sedans >= 4 && plows >= 4, `Unexpected vehicle mix: taxi=${taxis}, sedan=${sedans}, plow=${plows}`);
+      const trucks = vehicles.filter((v) => v.type === 'truck').length;
+      const holidayTrucks = vehicles.filter((v) => v.type === 'holiday_truck').length;
+      assert(
+        taxis >= 18 && sedans >= 8 && plows >= 4 && trucks >= 8 && holidayTrucks >= 4,
+        `Unexpected vehicle mix: taxi=${taxis}, sedan=${sedans}, plow=${plows}, truck=${trucks}, holiday_truck=${holidayTrucks}`
+      );
 
-      // Verify black sedan is absorbable at Tier 4 (r >= 3.1m)
+      // Run 60 seconds (3600 ticks) and assert ZERO same-route vehicle-to-vehicle hull overlaps
+      const overlapSim = new GameSimulation(20261224);
+      const states = overlapSim.world._routeStates;
+      for (let tick = 0; tick < 3600; tick++) {
+        overlapSim.world.stepVehicles(CONFIG.fixedDt, null, null);
+        if (tick % 10 === 0) {
+          for (let i = 0; i < states.length; i++) {
+            const a = states[i];
+            for (let j = i + 1; j < states.length; j++) {
+              const b = states[j];
+              if (a.route !== b.route) continue;
+              const va = a.vehicle;
+              const vb = b.vehicle;
+              if (va.absorbed || vb.absorbed) continue;
+              const dist = Math.hypot(va.x - vb.x, va.z - vb.z);
+              const minClear = Math.min(va.halfLength, vb.halfLength) + Math.min(va.halfWidth, vb.halfWidth) * 0.5;
+              assert(
+                dist >= minClear,
+                `Same-route overlap on ${a.route.id} at tick=${tick}: ${va.id}(${va.type}) vs ${vb.id}(${vb.type}) dist=${dist.toFixed(2)} < ${minClear.toFixed(2)}`
+              );
+            }
+          }
+        }
+      }
+
+      // Verify black sedan (r>=3.1), box truck (r>=3.65), and holiday semi-truck (r>=4.45) are absorbable
       const sedan = vehicles.find((v) => v.type === 'sedan');
       sim.ball.radius = 3.35;
       sim.ball.maxRadius = 3.35;
       sim.ball.x = sedan.x;
       sim.ball.z = sedan.z;
-      const ev = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI });
-      assert(sedan.absorbed && ev.some((e) => e.type === 'absorbed' && e.kind === 'sedan'), 'Black NYC sedan must be absorbable at r >= 3.1m');
+      const evSedan = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI });
+      assert(sedan.absorbed && evSedan.some((e) => e.type === 'absorbed' && e.kind === 'sedan'), 'Black NYC sedan must be absorbable at r >= 3.1m');
+
+      const truck = vehicles.find((v) => v.type === 'truck');
+      sim.ball.radius = 3.8;
+      sim.ball.maxRadius = 3.8;
+      sim.ball.x = truck.x;
+      sim.ball.z = truck.z;
+      const evTruck = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI });
+      assert(truck.absorbed && evTruck.some((e) => e.type === 'absorbed' && e.kind === 'truck'), 'NYC box truck must be absorbable at r >= 3.65m');
+
+      const semi = vehicles.find((v) => v.type === 'holiday_truck');
+      sim.ball.radius = 4.6;
+      sim.ball.maxRadius = 4.6;
+      sim.ball.x = semi.x;
+      sim.ball.z = semi.z;
+      const evSemi = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI });
+      assert(semi.absorbed && evSemi.some((e) => e.type === 'absorbed' && e.kind === 'holiday_truck'), 'Holiday semi-truck must be absorbable at r >= 4.45m');
+    },
+  },
+  {
+    name: 'v9 snowball hop launches airborne, dodges salt melt mid-air, lands cleanly & boosts off ramps',
+    run() {
+      const sim = new GameSimulation(20261224);
+      const salt = sim.world.mapData.patches.find((p) => p.type === 'salt');
+      sim.ball.x = salt.x;
+      sim.ball.z = salt.z;
+      sim.ball.radius = 0.42;
+      sim.ball.wetness = 0;
+
+      let sawHop = false;
+      let sawLand = false;
+      let maxAir = 0;
+      for (let i = 0; i < 65; i++) {
+        const ev = sim.step(CONFIG.fixedDt, { forward: 0, right: 0, cameraYaw: Math.PI, hop: i === 0 });
+        if (ev.some((e) => e.type === 'hop')) sawHop = true;
+        if (ev.some((e) => e.type === 'land')) sawLand = true;
+        maxAir = Math.max(maxAir, sim.ball.airHeight);
+        if (i === 18) {
+          assert(sim.ball.airHeight > 0.8, `Snowball must be well airborne mid-hop, got ${sim.ball.airHeight.toFixed(3)}`);
+          assert(sim.ball.wetness === 0, `Airborne hop must dodge salt patch wetness, got ${sim.ball.wetness}`);
+        }
+      }
+      assert(sawHop && sawLand && maxAir > 1.2, `Expected hop/land/airHeight>1.2, got hop=${sawHop}, land=${sawLand}, maxAir=${maxAir.toFixed(3)}`);
+      assert(sim.ball.grounded === true && sim.ball.airHeight === 0, 'Snowball must settle grounded after landing');
+
+      // Ramp-boosted hop launches noticeably higher
+      const rampSim = new GameSimulation(20261224);
+      rampSim.ball.x = -88;
+      rampSim.ball.z = -66;
+      rampSim.ball.vz = 3.0;
+      let maxRampAir = 0;
+      let sawRampBoostedHop = false;
+      for (let i = 0; i < 80; i++) {
+        const ev = rampSim.step(CONFIG.fixedDt, { forward: 1, right: 0, cameraYaw: Math.PI, hop: i === 1 });
+        if (ev.some((e) => e.type === 'hop' && e.rampBoosted)) sawRampBoostedHop = true;
+        maxRampAir = Math.max(maxRampAir, rampSim.ball.airHeight);
+      }
+      assert(sawRampBoostedHop && maxRampAir > maxAir * 1.4, `Ramp hop must launch higher (ramp=${maxRampAir.toFixed(2)} vs flat=${maxAir.toFixed(2)})`);
+    },
+  },
+  {
+    name: 'v9 scurry sprint (Shift) accelerates faster, raises runPhase & stays separate from brace',
+    run() {
+      const normal = new GameSimulation(20261224);
+      const sprint = new GameSimulation(20261224);
+      for (const s of [normal, sprint]) {
+        s.ball.x = -88;
+        s.ball.z = -35;
+        s.wind.state = 'calm';
+        s.wind.timer = 999;
+      }
+      for (let i = 0; i < 90; i++) {
+        normal.step(CONFIG.fixedDt, { forward: 1, right: 0, cameraYaw: Math.PI, brace: false, sprint: false });
+        sprint.step(CONFIG.fixedDt, { forward: 1, right: 0, cameraYaw: Math.PI, brace: false, sprint: true });
+      }
+      const normSpd = Math.hypot(normal.ball.vx, normal.ball.vz);
+      const sprintSpd = Math.hypot(sprint.ball.vx, sprint.ball.vz);
+      assert(sprintSpd > normSpd * 1.2, `Sprint must reach noticeably higher speed (sprint=${sprintSpd.toFixed(2)}, normal=${normSpd.toFixed(2)})`);
+      assert(sprint.mouse.runPhase > normal.mouse.runPhase * 1.5, 'Sprint must scramble mouse legs much faster');
+      assert(sprint.mouse.crouch < 0.05 && sprint.ball.sprintLevel > 0.95, 'Sprint must stay distinct from brace crouch');
     },
   },
   {

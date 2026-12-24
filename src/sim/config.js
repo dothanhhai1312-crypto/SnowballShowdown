@@ -34,11 +34,22 @@ export const CONFIG = {
     steamIntegrityDrain: 0.22,
     steamWetRate: 0.72,
 
-    // Locomotion & carving physics
-    maxSpeedBase: 10.5,
+    // Locomotion, carving, scurry sprint & bouncy hop physics
+    maxSpeedBase: 12.2,
     maxSpeedBonusPerRadius: 1.15,
-    accelBase: 17.5,
-    pawPushBase: 6.0,
+    accelBase: 21.5,
+    pawPushBase: 7.8,
+    sprintSpeedMult: 1.32,
+    sprintAccelMult: 1.48,
+    sprintToppleMult: 1.18,
+    sprintRampRate: 8.5,
+    hopVelocity: 9.2,
+    hopRadiusBonus: 0.45,
+    hopRampMult: 1.32,
+    hopGravity: 26.0,
+    hopCooldown: 1.15,
+    hopCoyoteTime: 0.10,
+    hopBufferTime: 0.12,
     slopeGravity: 22.0, // thrilling rolling sphere downhill gravity (Central Park & TKTS!)
     dragSnow: 1.25,
     dragIce: 0.18,
@@ -270,6 +281,26 @@ export const CONFIG = {
       bonus: 0.26,
       colors: [0xd98a22, 0xc75c24],
     },
+    truck: {
+      halfWidth: 1.24,
+      halfLength: 3.45,
+      height: 2.95,
+      speedMin: 5.2,
+      speedMax: 7.4,
+      absorbRadius: 3.65,
+      bonus: 0.28,
+      colors: [0xf1f5f9, 0xdc2626, 0x166534],
+    },
+    holiday_truck: {
+      halfWidth: 1.38,
+      halfLength: 4.55,
+      height: 3.40,
+      speedMin: 4.4,
+      speedMax: 6.2,
+      absorbRadius: 4.45,
+      bonus: 0.42,
+      colors: [0xb91c1c, 0x991b1b],
+    },
   },
 };
 
@@ -281,10 +312,10 @@ export function getPickupTier(radius) {
     return { tier: 2, label: 'Street Decor', nextLabel: 'Snowmen, Trees & Lamps', nextDiameter: 2.60 };
   }
   if (radius < 2.75) {
-    return { tier: 3, label: 'Snowmen, Trees & Lamps', nextLabel: 'Cars & Yellow Taxis', nextDiameter: 5.50 };
+    return { tier: 3, label: 'Snowmen, Trees & Lamps', nextLabel: 'Cars, Taxis & Trucks', nextDiameter: 5.50 };
   }
   if (radius < 4.30) {
-    return { tier: 4, label: 'Cars & Yellow Taxis', nextLabel: 'Kiosks & Plaza Giants', nextDiameter: 8.60 };
+    return { tier: 4, label: 'Cars, Taxis & Trucks', nextLabel: 'Holiday Semis & Plaza Giants', nextDiameter: 8.60 };
   }
-  return { tier: 5, label: 'Kiosks & Plaza Giants', nextLabel: null, nextDiameter: null };
+  return { tier: 5, label: 'Holiday Semis & Plaza Giants', nextLabel: null, nextDiameter: null };
 }

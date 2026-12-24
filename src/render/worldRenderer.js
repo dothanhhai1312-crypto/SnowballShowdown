@@ -1205,6 +1205,47 @@ export function buildPropMesh(kind, color = 0xc95a42, radius = 0.25, height = 0.
       group.add(beacon);
       break;
     }
+    case 'truck': {
+      // Mini NYC Holiday Delivery Box Truck for stuckDebris.
+      const w = 2.4;
+      const d = 6.6;
+      const cabMat = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.42, metalness: 0.35 });
+      const boxMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55, metalness: 0.12 });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, 2.0, d * 0.7), boxMat);
+      box.position.set(0, 1.6, -d * 0.12);
+      group.add(box);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.28, d * 0.71), stripeMat);
+      stripe.position.set(0, 1.55, -d * 0.12);
+      group.add(stripe);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 1.35, d * 0.28), cabMat);
+      cab.position.set(0, 1.25, d * 0.34);
+      group.add(cab);
+      break;
+    }
+    case 'holiday_truck': {
+      // Mini Giant Illuminated Christmas Semi-Truck for stuckDebris.
+      const w = 2.7;
+      const d = 8.6;
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.45 });
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+      const trailer = new THREE.Mesh(new THREE.BoxGeometry(w, 2.35, d * 0.72), redMat);
+      trailer.position.set(0, 1.85, -d * 0.13);
+      group.add(trailer);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d * 0.73), ledMat);
+      ledStrip.position.set(0, 2.75, -d * 0.13);
+      group.add(ledStrip);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 1.75, d * 0.24), redMat);
+      cab.position.set(0, 1.45, d * 0.36);
+      group.add(cab);
+      const wreath = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.1, 6, 10),
+        new THREE.MeshBasicMaterial({ color: 0x16a34a })
+      );
+      wreath.position.set(0, 1.15, d * 0.49);
+      group.add(wreath);
+      break;
+    }
     default: {
       const s = Math.max(0.24, radius * 1.4);
       const h = Math.max(0.28, height);
@@ -3158,10 +3199,17 @@ export class WorldRenderer {
     const h = vehicle.height || 1.45;
     const isPlow = vehicle.type === 'plow';
     const isSedan = vehicle.type === 'sedan';
+    const isTruck = vehicle.type === 'truck';
+    const isHolidayTruck = vehicle.type === 'holiday_truck';
+    const isHeavyTruck = isTruck || isHolidayTruck;
 
     const bodyColor =
       vehicle.color !== undefined
         ? vehicle.color
+        : isHolidayTruck
+        ? 0xb91c1c
+        : isTruck
+        ? 0xf1f5f9
         : isPlow
         ? 0xe0e6f0
         : isSedan
@@ -3169,8 +3217,8 @@ export class WorldRenderer {
         : 0xf5c42b;
     const bodyMat = new THREE.MeshStandardMaterial({
       color: bodyColor,
-      roughness: isPlow ? 0.52 : isSedan ? 0.24 : 0.34,
-      metalness: isPlow ? 0.38 : isSedan ? 0.72 : 0.48,
+      roughness: isHolidayTruck ? 0.30 : isTruck ? 0.46 : isPlow ? 0.52 : isSedan ? 0.24 : 0.34,
+      metalness: isHolidayTruck ? 0.48 : isTruck ? 0.28 : isPlow ? 0.38 : isSedan ? 0.72 : 0.48,
     });
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x162235,
@@ -3182,18 +3230,190 @@ export class WorldRenderer {
     const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff3b52 });
     const snowDustMat = new THREE.MeshStandardMaterial({ color: 0xd4e5fb, roughness: 0.9 });
 
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12);
+    const wheelR = isHeavyTruck ? 0.44 : 0.36;
+    const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, isHeavyTruck ? 0.32 : 0.28, 12);
     wheelGeo.rotateZ(Math.PI / 2);
+    const axleZs = isHeavyTruck ? [-0.72, -0.34, 0.66] : [-0.62, 0.62];
     for (const sx of [-1, 1]) {
-      for (const sz of [-0.62, 0.62]) {
+      for (const sz of axleZs) {
         const w = new THREE.Mesh(wheelGeo, wheelMat);
-        w.position.set(sx * (hw - 0.08), 0.36, sz * hl);
+        w.position.set(sx * (hw - 0.08), wheelR, sz * hl);
         group.add(w);
       }
     }
 
     let beacon = null;
-    if (isPlow) {
+    if (isHolidayTruck) {
+      // Giant Illuminated Christmas Semi-Truck (glowing crimson tractor + fairy-lit cargo trailer!)
+      const crimsonMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.28, metalness: 0.46 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.88 });
+      const ledGoldMat = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+      const ledRedMat = new THREE.MeshBasicMaterial({ color: 0xff5468 });
+      const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.32, metalness: 0.55 });
+
+      // Chassis frame connecting tractor & trailer
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.82, 0.36, hl * 1.94), wheelMat);
+      chassis.position.set(0, 0.58, 0);
+      group.add(chassis);
+
+      // Long cargo trailer
+      const trLen = hl * 1.38;
+      const trH = h * 0.78;
+      const trZ = -hl * 0.28;
+      const trailer = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.96, trH, trLen), crimsonMat);
+      trailer.position.set(0, 0.74 + trH * 0.5, trZ);
+      group.add(trailer);
+
+      // Festive gold horizontal ribbon band & roof snow layer
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(hw * 2.0, 0.26, trLen * 0.99), ribbonMat);
+      ribbon.position.set(0, 0.74 + trH * 0.44, trZ);
+      group.add(ribbon);
+
+      const roofSnow = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.92, 0.16, trLen * 0.98), snowDustMat);
+      roofSnow.position.set(0, 0.74 + trH + 0.06, trZ);
+      group.add(roofSnow);
+
+      // Top & bottom warm golden LED fairy-light rows along BOTH trailer sides!
+      const bulbGeo = new THREE.SphereGeometry(0.085, 6, 6);
+      this.disposableGeos.push(bulbGeo);
+      const bulbMats = [ledGoldMat, ledRedMat, ledGreenMat];
+      for (const sx of [-1, 1]) {
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, trLen * 0.96), ledGoldMat);
+        topRail.position.set(sx * (hw + 0.01), 0.74 + trH - 0.12, trZ);
+        group.add(topRail);
+
+        const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, trLen * 0.96), ledGoldMat);
+        botRail.position.set(sx * (hw + 0.01), 0.92, trZ);
+        group.add(botRail);
+
+        for (let bi = 0; bi < 7; bi++) {
+          const bz = trZ - trLen * 0.44 + (bi / 6) * trLen * 0.88;
+          const bTop = new THREE.Mesh(bulbGeo, bulbMats[bi % 3]);
+          bTop.position.set(sx * (hw + 0.04), 0.74 + trH - 0.30, bz);
+          group.add(bTop);
+
+          const bMid = new THREE.Mesh(bulbGeo, bulbMats[(bi + 1) % 3]);
+          bMid.position.set(sx * (hw + 0.04), 0.74 + trH * 0.65, bz);
+          group.add(bMid);
+        }
+      }
+
+      // Rear festive glowing door frame
+      const rearFrame = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.72, trH * 0.88, 0.08), ledGoldMat);
+      rearFrame.position.set(0, 0.74 + trH * 0.5, trZ - trLen * 0.5 - 0.02);
+      group.add(rearFrame);
+      const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.56, trH * 0.80, 0.10), crimsonMat);
+      rearDoor.position.set(0, 0.74 + trH * 0.5, trZ - trLen * 0.5 - 0.03);
+      group.add(rearDoor);
+
+      // Iconic tractor cab up front (+Z)
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.72, h * 0.60, hl * 0.36), crimsonMat);
+      cab.position.set(0, 0.74 + h * 0.30, hl * 0.62);
+      group.add(cab);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.48, h * 0.34, hl * 0.24), crimsonMat);
+      hood.position.set(0, 0.74 + h * 0.17, hl * 0.86);
+      group.add(hood);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.54, h * 0.24, 0.12), glassMat);
+      windshield.position.set(0, 0.74 + h * 0.44, hl * 0.80);
+      group.add(windshield);
+
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(hw * 0.92, h * 0.24, 0.12), chromeMat);
+      grille.position.set(0, 0.74 + h * 0.16, hl * 0.98);
+      group.add(grille);
+
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.78, 0.28, 0.24), chromeMat);
+      bumper.position.set(0, 0.62, hl * 0.99);
+      group.add(bumper);
+
+      // Festive wreath with red bow right on the tractor grille!
+      const wreath = new THREE.Mesh(
+        new THREE.TorusGeometry(0.32, 0.09, 7, 14),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 })
+      );
+      wreath.position.set(0, 0.74 + h * 0.18, hl * 1.03);
+      group.add(wreath);
+      const bow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.08), ledRedMat);
+      bow.position.set(0, 0.74 + h * 0.18 + 0.30, hl * 1.05);
+      group.add(bow);
+
+      // Dual tall chrome exhaust stacks
+      const stackGeo = new THREE.CylinderGeometry(0.08, 0.08, h * 0.62, 8);
+      this.disposableGeos.push(stackGeo);
+      for (const sx of [-1, 1]) {
+        const stack = new THREE.Mesh(stackGeo, chromeMat);
+        stack.position.set(sx * hw * 0.90, 0.74 + h * 0.40, hl * 0.46);
+        group.add(stack);
+      }
+
+      beacon = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), ledGoldMat);
+      beacon.position.set(0, 0.74 + h * 0.64, hl * 0.62);
+      group.add(beacon);
+    } else if (isTruck) {
+      // NYC Holiday Delivery Box Truck (distinct cab + tall cargo box + festive stripe + roll-up rear door!)
+      const isWhiteBox = bodyColor === 0xf1f5f9;
+      const boxMat = bodyMat;
+      const stripeColor = isWhiteBox ? 0xdc2626 : 0xfde68a;
+      const cabColor = isWhiteBox ? 0xdc2626 : bodyColor;
+      const cabMat = new THREE.MeshStandardMaterial({ color: cabColor, roughness: 0.36, metalness: 0.42 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.84, 0.30, hl * 1.92), wheelMat);
+      chassis.position.set(0, 0.56, 0);
+      group.add(chassis);
+
+      // Tall rectangular cargo box
+      const boxLen = hl * 1.32;
+      const boxH = h * 0.76;
+      const boxZ = -hl * 0.28;
+      const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.96, boxH, boxLen), boxMat);
+      cargoBox.position.set(0, 0.72 + boxH * 0.5, boxZ);
+      group.add(cargoBox);
+
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(hw * 2.0, 0.24, boxLen * 0.98),
+        new THREE.MeshBasicMaterial({ color: stripeColor })
+      );
+      stripe.position.set(0, 0.72 + boxH * 0.46, boxZ);
+      group.add(stripe);
+
+      const boxSnow = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.90, 0.16, boxLen * 0.96), snowDustMat);
+      boxSnow.position.set(0, 0.72 + boxH + 0.06, boxZ);
+      group.add(boxSnow);
+
+      // Rear roll-up door detail
+      const rearDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(hw * 1.64, boxH * 0.80, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, metalness: 0.4 })
+      );
+      rearDoor.position.set(0, 0.72 + boxH * 0.48, boxZ - boxLen * 0.5 - 0.02);
+      group.add(rearDoor);
+
+      // Forward delivery cab
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.72, h * 0.52, hl * 0.52), cabMat);
+      cab.position.set(0, 0.72 + h * 0.26, hl * 0.64);
+      group.add(cab);
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(hw * 1.54, h * 0.24, 0.12), glassMat);
+      windshield.position.set(0, 0.72 + h * 0.36, hl * 0.90);
+      group.add(windshield);
+
+      const bumper = new THREE.Mesh(
+        new THREE.BoxGeometry(hw * 1.76, 0.22, 0.20),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.7 })
+      );
+      bumper.position.set(0, 0.58, hl * 0.96);
+      group.add(bumper);
+
+      // Warm amber roof clearance lights
+      const clearanceMat = new THREE.MeshBasicMaterial({ color: 0xffc857 });
+      for (const sx of [-0.65, 0, 0.65]) {
+        const cl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), clearanceMat);
+        cl.position.set(sx * hw, 0.72 + boxH + 0.02, boxZ + boxLen * 0.48);
+        group.add(cl);
+      }
+    } else if (isPlow) {
       // DSNY Snowplow Truck (white cab + orange stripe + heavy angled yellow steel blade!).
       const chassis = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, h * 0.42, hl * 1.9), bodyMat);
       chassis.position.set(0, 0.62, 0);
@@ -3275,7 +3495,7 @@ export class WorldRenderer {
     }
 
     // Twin headlights (+Z forward in vehicle local space), brake lights, & blinking amber turn signals.
-    const hlY = isPlow ? 0.76 : 0.62;
+    const hlY = isHeavyTruck ? 0.92 : isPlow ? 0.76 : 0.62;
     const brakeLights = [];
     const leftSignals = [];
     const rightSignals = [];

@@ -383,3 +383,20 @@
 - Tìm thấy đúng workspace trong Antigravity với 1 phiên chính, 11 phiên con. Transcript chính có nhắc c3a1742 và a8e4349. Chỉ mục cục bộ và thư nháp hỗ trợ đã lưu ngoài kho, chưa gửi.
 - check.cmd và pylon.cmd session diff bị Windows chặn (Code Integrity 3077). SHA-256 của tệp thực thi trùng bản Windows amd64 trong ZIP v0.4.9 chính thức đã đối chiếu checksum. Không đổi chính sách Windows hay sửa lịch sử Git/phiên. Chưa đồng bộ phiên Antigravity hoặc xác nhận điều kiện giải.
 - Cần Hypolayer hướng dẫn cách xét hai commit đã dùng Git, cung cấp bản Windows được tin cậy và kiểm tra trạng thái nộp riêng trên itch.io. Không tạo bài Hypolayer trùng.
+
+## 2026-12-24 — Nâng cấp v9: 54 xe cộ NYC + 2 loại xe tải & Chuyển động bật nhảy / chạy nước rút (Kinetic Hamster-Wheel)
+- **Mở rộng giao thông Midtown lên 54 xe không chồng lấn (`src/sim/config.js`, `src/sim/nycMap.js`, `src/sim/world.js`, `src/render/worldRenderer.js`):**
+  - Thêm 2 lớp xe tải biểu tượng NYC: **`truck`** (Xe tải giao hàng lễ hội, Bậc 4, `absorbRadius: 3.65m`, thùng hộp + sọc lễ hội + đèn nóc cam + cửa cuốn sau) và **`holiday_truck`** (Xe đầu kéo Giáng sinh đèn LED khổng lồ, Bậc 5, `absorbRadius: 4.45m`, đầu kéo đỏ rực có vòng nguyệt quế/ống xả mạ crom + thùng dài viền đèn LED vàng/đỏ/xanh lấp lánh).
+  - Rải đều **54 xe** trên 7 vòng đường không giao cắt (`22 taxi`, `10 sedan`, `6 plow`, `11 truck`, `5 holiday_truck`). Xác minh **0 va chạm chồng lấn cùng tuyến trong 60 giây mô phỏng (3.600 tick)**.
+  - Cập nhật `buildPropMesh` để xe tải khi bị cuốn dính hiện thu nhỏ đẹp trên cầu tuyết, và cập nhật khoảng cách phanh an toàn + dấu vuông rõ nét cho xe tải trên mini-map (`#f8fafc/#dc2626` và `#ef4444/#fde047`).
+- **Chuyển động thú vị kiểu chuột chạy trên bánh xe (`src/sim/simulation.js`, `src/render/mouseRig.js`, `src/render/sceneManager.js`, `src/audio.js`, `src/main.js`, `index.html`, `README.md`):**
+  - **Scurry Sprint (`Shift`):** Chuột chồm người chạy gấp kiểu hamster trên bánh xe (`+32%` tốc độ, `+48%` gia tốc, `+18%` độ thử thách giữ thăng bằng, vệt tuyết tung mù phía sau, FOV mở rộng động + khăn quàng bay ngược). Tách biệt hoàn toàn khỏi **`Space` (Brace)**.
+  - **Snowball Hop (`F` / Chuột phải):** Vật lý bật nhảy thẳng đứng thực thụ (`vy`, trọng lực `26 m/s²`, coyote time `0.10s`, input buffer `0.12s`), bật nhảy vượt vũng muối/ống hơi/gờ vỉa hè khi đang trên không, **phóng cao hơn `1.32×` khi nhảy trên dốc tuyết**, kèm squash-and-stretch đàn hồi khi bật/chạm đất.
+  - **Carving Drift & Âm thanh:** Phun bụi tuyết ngang khi cua gắt ở tốc độ cao, thêm hiệu ứng Web Audio `_playHop`, `_playLand`, `_playDrift` và còi hơi kép trầm (`164–233 Hz`) riêng cho xe tải / đầu kéo Giáng sinh.
+  - Sửa nốt chuỗi tiếng Việt cuối cùng còn sót trong bundle JS (`'Dốc tuyết' → 'Snow Ramp'` ở `src/sim/world.js`) → **0 ký tự tiếng Việt trong `dist/assets/*.js`**.
+- **Kiểm thử & Đóng gói v9:**
+  - `node --check` toàn bộ tệp JS chỉnh sửa: đạt.
+  - `npm.cmd test`: **32/32 đạt** (thêm test 54 xe 0 overlap 60s + hấp thụ `truck`/`holiday_truck`, test `hop` né muối & ramp boost, test `sprint` tách biệt `brace`).
+  - `node tests/botBalance.mjs`: chạy sạch (bot vẫn tuân thủ đầu vào hợp pháp).
+  - `npm.cmd run build` & đóng gói lại `builds/frostpaw-roll-itch.zip` (100% tiếng Anh, offline, chuẩn POSIX `/`).
+- **Việc còn lại:** Tải `builds/frostpaw-roll-itch.zip` mới nhất lên `https://itch.io/game/edit/5734456` để thay bản `.zip` cũ trước hạn chót **22:00**!

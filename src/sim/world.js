@@ -189,8 +189,9 @@ export class NYCWorld {
 
       for (const spec of route.vehicles) {
         const cfg = CONFIG.vehicleTypes[spec.type];
-        const cruiseSpeed = spec.type === 'plow'
-          ? (cfg.speedMin + cfg.speedMax) * 0.5
+        const isHeavy = spec.type === 'plow' || spec.type === 'truck' || spec.type === 'holiday_truck';
+        const cruiseSpeed = isHeavy
+          ? cfg.speedMin + ((vid * 0.618) % 1) * (cfg.speedMax - cfg.speedMin) * 0.75
           : cfg.speedMin + ((vid * 1.73) % 1) * (cfg.speedMax - cfg.speedMin);
         const s = (spec.offset % 1) * totalLength;
         const pos = this._sampleRoute(route, s);
@@ -316,9 +317,9 @@ export class NYCWorld {
       const toX = ov.x - v.x;
       const toZ = ov.z - v.z;
       const fwd = toX * dx + toZ * dz;
-      if (fwd > 0 && fwd < v.halfLength + ov.halfLength + 5.2) {
+      if (fwd > 0 && fwd < v.halfLength + ov.halfLength + 5.6) {
         const lat = Math.abs(-toX * dz + toZ * dx);
-        if (lat < 3.0) return true;
+        if (lat < Math.max(3.0, v.halfWidth + ov.halfWidth + 0.8)) return true;
       }
     }
     return false;
@@ -580,7 +581,7 @@ export class NYCWorld {
         slopeZ = Math.cos(r.yaw) * dhdlz;
         zone = 'ramp';
         rampId = r.id;
-        rampName = r.name || 'Dốc tuyết';
+        rampName = r.name || 'Snow Ramp';
         onSidewalk = false;
         break;
       }
