@@ -1,20 +1,33 @@
-# SnowballShowdown
-Dự án game đối kháng lăn tuyết tranh làn cho Winter GenJam 2026. Hiện có khung dự án, chưa có bản chơi.
+# Frostpaw Roll v8 — Midtown NYC Đêm Giáng Sinh
 
-## Mở bản clone trong Codex Local trên Windows
-1. Trong Codex, nhấn Ctrl+O, chọn chính thư mục gốc của bản clone, ví dụ **D:\Codex\Projects\SnowballShowdown-Dev**, rồi nhấn **Open Folder**.
-2. Tạo chat mới trong dự án vừa mở và chọn **Local**. Đổi thư mục trong PowerShell của chat cũ không thay đổi nơi phiên bắt đầu.
-3. Chạy `git rev-parse --show-toplevel` trong terminal của dự án. Đường dẫn phải trỏ đến thư mục đã chọn. Chạy `.\check.cmd` để kiểm tra Git và Pylon.
-4. Gửi yêu cầu thực và đợi Codex trả lời xong. Chạy `.\pylon.cmd session diff` tại gốc kho, tìm đúng yêu cầu đã hoàn tất và đối chiếu với thay đổi. Nếu thiếu yêu cầu, kiểm tra lại thư mục và trạng thái lượt chat. Giữ dữ liệu phiên ở máy cục bộ.
+Game 3D sinh tồn thế giới mở trên bản đồ **Midtown Manhattan (New York City)** (`480m × 520m`): chú chuột nhỏ giữ thăng bằng vật lý con lắc ngược trên đỉnh quả cầu tuyết giữa đêm Giáng sinh thoáng đẹp — **tăng trưởng theo thể tích lập phương chuẩn (*Tasty Planet*)**, khám phá & cuốn trọn **6 bức tượng biểu tượng đủ cỡ**, đón và hốt luôn cả **xe trượt Ông già Noel & 4 tuần lộc** khi đủ lớn!
 
-## Git và Pylon
-- .\check.cmd kiểm tra cục bộ, không ghi commit. Dùng .\pylon.cmd login nếu chưa đăng nhập Hypolayer. Mở lại nếu lần trước hết hạn. Không gửi token qua chat.
-- Git chính là main. Bản cài cục bộ dùng Pylon 0.4.9 cho Windows x64 trong private/bin và bị Git bỏ qua. Sau khi clone sang máy khác cần cài lại Pylon theo https://hypolayer.com và điều chỉnh launcher nếu cần.
-- Trước khi commit, chạy lại `.\check.cmd` và `.\pylon.cmd session diff` để xác minh phiên và yêu cầu. Chọn từng tệp bằng `.\pylon.cmd add`, kiểm tra `git diff --cached --stat` rồi dùng `.\pylon.cmd commit -m "..."` cho bài jam.
-- **Sau commit**, lấy mã commit bằng `git rev-parse HEAD` và xem các tệp đã đổi bằng `git show --stat HEAD`. Trong mục **Commit attribution** của `.\pylon.cmd session diff`, tìm mã commit đó (có thể viết tắt) và kiểm tra yêu cầu được gắn có đúng với lượt đã hoàn tất và nội dung thay đổi hay không. Nếu thiếu dòng hoặc không khớp, chưa thể xác nhận liên kết.
-- recording.enabled là cấu hình của kho. Đây không phải xác nhận tiến trình nền đang chạy. Chưa cần bật daemon toàn máy để kiểm tra liên kết. Không dùng record để thử.
-- Pending là đang chờ đồng bộ. Kiểm tra tài khoản Hypolayer, nguồn Git, đích công bố và ngữ cảnh trước khi push. Sau đồng bộ, kiểm tra cả commit lẫn phiên trên trang Sessions.
-- Tệp thiết lập ban đầu được chuẩn bị từ chat ngoài kho, không tính là lịch sử Pylon đã được ghi. Nội dung phiên có thể được công khai khi đồng bộ. .gitignore chỉ kiểm soát tệp Git.
-- Xem GAME_DESIGN.md, docs/JWAY5.md, PROGRESS.md. Thư mục src, assets, tests, tools và builds đang trống hoặc dành cho các bước tiếp theo. Git không lưu thư mục rỗng.
+## Điểm nổi bật v8
+- **Tăng trưởng thể tích lập phương chuẩn (`r³`):** Lúc nhỏ ăn đồ Bậc 1 tăng nhanh; khi lớn (`ratio >= 3.0`), đồ quá nhỏ không còn tăng cỡ — buộc bạn săn đồ đúng tầm, người tuyết, cây thông, cột đèn, Taxi vàng và tượng lớn!
+- **360 đồ Noel phân bố đồng đều thoáng mắt** khắp 8 khu phố Midtown + dải phân cách Park Ave gọn gàng + đảo tròn Columbus Circle.
+- **6 Bức Tượng Khám Phá đủ cỡ (`Tượng: X/6`):** Chuột Đồng Nhỏ, Lính Chì Khổng Lồ, Thiên Thần Đêm Đông, Tuần Lộc Vàng, Nữ Thần Tự Do Mini (đuốc lửa ấm), và Atlas Quả Cầu Tuyết.
+- **Ông già Noel & 4 tuần lộc tỏa sáng ấm áp:** Có đèn lồng chiếu sáng, vẫy tay chào khi đáp đất, quà kèm hào quang mềm (không tia laser dày), và **hấp thụ được luôn xe trượt Santa ở đường kính `≥ 8,4 m`**!
+- **Mini-map tối giản sạch mắt (`184×184 px`):** Chỉ hiển thị đường phố, `▲ Bạn`, `◆ Khám phá`, và `● Xe` (nhấn `V` chuyển Toàn TP / Zoom gần, `Tab` ẩn-hiện).
 
-[Trang jam](https://itch.io/jam/wintergenjam2026) · [Hướng dẫn Codex](https://developers.openai.com/codex/app/commands/)
+## Điều khiển
+- **WASD / Phím mũi tên:** Dồn trọng tâm & lăn theo góc camera 360°
+- **Space / Shift:** Hạ trọng tâm & bám trụ chủ động
+- **Kéo chuột / Q - E:** Xoay camera 360° tự do
+- **Kéo chuột lên-xuống / Con lăn chuột:** Ngửa / cúi góc nhìn camera *(nhấp đúp đặt lại)*
+- **B:** Bật / tắt **Chế độ Xem Bot tham quan**
+- **V:** Chuyển chế độ Mini-map (**Toàn TP** / **Zoom gần**)
+- **Tab / N:** Ẩn / hiện Mini-map · **R:** Chơi lại ngay · **M:** Bật / tắt âm thanh
+
+## Cách chạy & Kiểm thử
+```powershell
+# Chạy ngay bằng Python 3 (mở http://127.0.0.1:5173/index.html)
+python -m http.server 5173
+
+# Vite & Kiểm thử (Node.js)
+npm.cmd install
+npm.cmd run dev
+npm.cmd test
+node tests/botBalance.mjs
+npm.cmd run build
+```
+Trình duyệt kiểm thử mô phỏng: `http://127.0.0.1:5173/tests/runner.html`.

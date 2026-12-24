@@ -1,5 +1,6 @@
 private/
 builds/
+dist/
 .env*
 node_modules/
 *.log

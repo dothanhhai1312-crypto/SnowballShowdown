@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frostpaw Roll — Chuột Lăn Tuyết Giữa Bão Đêm NYC</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Frostpaw Roll 3D"></canvas>
+
+    <!-- HUD tối giản phong cách kính mờ đêm đông -->
+    <div id="hud" class="hud" aria-live="polite">
+      <div class="hud-top-left hud-panel">
+        <div class="metric-primary">
+          <span class="metric-label">Đường kính</span>
+          <div class="diameter-group">
+            <span id="snow-pack-pill" class="snow-pack-pill" hidden>+ Tuyết</span>
+            <span id="hud-diameter" class="metric-value">84 cm</span>
+          </div>
+        </div>
+        <div class="metric-meta-row">
+          <span class="metric-chip">Kỷ lục <strong id="hud-best">84 cm</strong></span>
+          <span class="metric-chip">Đã cuốn <strong id="hud-stuck">0</strong></span>
+        </div>
+        <div id="pickup-tier-box" class="pickup-tier-box">
+          <span id="hud-tier-current" class="tier-current">Cuốn: Rác phố</span>
+          <span id="hud-tier-next" class="tier-next">Kế tiếp: Đồ phố nhỏ (1.12 m)</span>
+        </div>
+        <div class="district-row">
+          <span class="district-dot" aria-hidden="true"></span>
+          <span id="hud-district" class="district-name">Central Park South</span>
+        </div>
+        <div class="progress-pills-row">
+          <span id="hud-discovered" class="discovered-pill">Khám phá: 0/8</span>
+          <span id="hud-globes" class="globes-pill">Tượng: 0/7</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-panel integrity-panel">
+          <div class="integrity-header">
+            <span class="metric-label">Độ bền cầu</span>
+            <span id="hud-integrity" class="integrity-percent">100%</span>
+          </div>
+          <div
+            class="integrity-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+            id="integrity-bar"
+          >
+            <div id="integrity-bar-fill" class="integrity-bar-fill"></div>
+          </div>
+          <div id="wetness-row" class="wetness-row" hidden>
+            <span class="wetness-dot" aria-hidden="true"></span>
+            <span id="hud-wetness">Ẩm 0%</span>
+          </div>
+        </div>
+
+        <button
+          id="btn-mute"
+          class="hud-panel icon-button"
+          type="button"
+          aria-label="Tắt hoặc bật âm thanh (M)"
+          aria-pressed="false"
+          title="Âm thanh (M)"
+        >
+          <svg
+            id="icon-sound-on"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.8 5.5a9 9 0 0 1 0 13" />
+          </svg>
+          <svg
+            id="icon-sound-off"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            hidden
+          >
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="m22 9-6 6" />
+            <path d="m16 9 6 6" />
+          </svg>
+          <span class="key-badge">M</span>
+        </button>
+      </div>
+
+      <!-- Toast khám phá địa danh & Ông già Noel -->
+      <div id="discovery-toast" class="hud-panel discovery-toast" hidden></div>
+
+      <!-- Thanh trạng thái chế độ Xem Bot chơi trực tiếp -->
+      <div id="bot-hud" class="hud-panel bot-hud" hidden>
+        <div class="bot-hud-top">
+          <span class="bot-badge">CHẾ ĐỘ BOT</span>
+          <span id="bot-intent" class="bot-intent">Đang gom quà Noel</span>
+        </div>
+        <div class="bot-hud-row">
+          <div class="bot-keys" aria-label="Phím bot đang bấm">
+            <span id="bot-key-w" class="bot-key">W</span>
+            <span id="bot-key-a" class="bot-key">A</span>
+            <span id="bot-key-s" class="bot-key">S</span>
+            <span id="bot-key-d" class="bot-key">D</span>
+            <span id="bot-key-space" class="bot-key bot-key-wide">SPACE</span>
+          </div>
+          <button id="btn-take-control" class="btn-bot-exit" type="button">Tự lái ngay (B)</button>
+        </div>
+      </div>
+
+      <!-- Live NYC Open-World Mini-map -->
+      <div
+        id="minimap-panel"
+        class="hud-panel hud-card minimap-panel"
+        aria-label="Bản đồ nhỏ Midtown Manhattan NYC"
+      >
+        <div class="minimap-header">
+          <span id="minimap-district" class="minimap-title">Central Park South</span>
+          <div class="minimap-actions">
+            <button
+              id="btn-minimap-zoom"
+              class="minimap-zoom-btn"
+              type="button"
+              title="Chuyển chế độ bản đồ (V)"
+            >
+              Zoom gần
+            </button>
+            <span class="key-badge" title="Ẩn/hiện bản đồ (Tab)">Tab</span>
+          </div>
+        </div>
+        <canvas id="minimap-canvas" width="184" height="184"></canvas>
+        <div class="minimap-legend" aria-label="Chú giải bản đồ">
+          <span class="legend-item"><i class="lg-tri-me">▲</i>Bạn</span>
+          <span class="legend-item"><i class="lg-globe">◆</i>Khám phá</span>
+          <span class="legend-item"><i class="lg-dot lg-car"></i>Xe</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom-stack">
+        <div id="edge-whisper" class="hud-panel edge-whisper" hidden>
+          Bão tuyết dày đặc ngoài rìa đảo — hãy quay vào trung tâm thành phố!
+        </div>
+        <div id="brace-badge" class="hud-panel brace-badge" hidden>
+          <span class="brace-dot" aria-hidden="true"></span>
+          <span id="brace-badge-text">Đang bám trụ</span>
+        </div>
+        <div id="controls-hint" class="hud-panel controls-hint">
+          WASD: Lăn · Space: Bám trụ · Kéo/Cuộn: Xoay &amp; ngửa camera · B: Bot · V: Zoom bản đồ · Tab: Ẩn bản đồ · R: Chơi lại
+        </div>
+      </div>
+    </div>
+
+    <!-- Màn hình bắt đầu -->
+    <div id="start-overlay" class="overlay start-overlay">
+      <div class="overlay-card start-card">
+        <div class="eyebrow">Midtown Manhattan · Đêm Giáng sinh</div>
+        <h1 class="game-title">Frostpaw Roll</h1>
+        <p class="game-subtitle">Chuột Lăn Tuyết Đêm Noel NYC</p>
+        <p class="game-desc">
+          Lăn qua Midtown Manhattan đêm Giáng sinh, khám phá <strong>6 bức tượng biểu tượng</strong> đủ cỡ.<br />
+          Lớn theo thể tích 3D — tới 12 m và hốt luôn cả Taxi vàng lẫn <strong>xe trượt Ông già Noel</strong>!
+        </p>
+        <div id="start-best" class="best-pill" hidden>
+          Kỷ lục hiện tại: <strong id="start-best-value">—</strong>
+        </div>
+        <div class="start-actions">
+          <button id="btn-start" class="btn-primary" type="button">Bắt đầu lăn</button>
+          <button id="btn-bot-demo" class="btn-secondary" type="button">Xem Bot chơi (B)</button>
+        </div>
+        <p class="micro-hint">WASD / Mũi tên · Space bám trụ · B xem Bot · Kéo / Cuộn: Ngửa-cúi camera · Tab bản đồ · R chơi lại</p>
+      </div>
+    </div>
+
+    <!-- Màn hình kết thúc lượt -->
+    <div id="gameover-overlay" class="overlay gameover-overlay" hidden>
+      <div class="overlay-card gameover-card">
+        <div id="gameover-badge" class="eyebrow eyebrow-danger">Lượt chơi kết thúc</div>
+        <h2 id="gameover-reason" class="gameover-title">Chuột trượt ngã khỏi cầu tuyết!</h2>
+        <div id="new-best-pill" class="best-pill best-pill-gold" hidden>
+          Kỷ lục mới đạt được!
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Đường kính lớn nhất</span>
+            <strong id="go-max-diameter" class="stat-value">0 cm</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Kỷ lục</span>
+            <strong id="go-best-diameter" class="stat-value stat-amber">0 cm</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Quãng đường</span>
+            <strong id="go-distance" class="stat-value">0 m</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Vật đã cuốn dính</span>
+            <strong id="go-stuck" class="stat-value">0</strong>
+          </div>
+        </div>
+        <button id="btn-restart" class="btn-primary" type="button">Chơi lại (R)</button>
+      </div>
+    </div>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

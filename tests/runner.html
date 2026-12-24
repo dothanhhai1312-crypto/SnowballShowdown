@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frostpaw Roll — Simulation Tests</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #0b1629;
+        color: #e6eefc;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        color: #ffb347;
+      }
+      #summary {
+        margin-bottom: 16px;
+        font-size: 14px;
+        color: #a9bbd8;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 8px;
+        max-width: 820px;
+      }
+      li {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 13px;
+      }
+      li.pass {
+        border-color: rgba(56, 189, 248, 0.35);
+      }
+      li.fail {
+        border-color: rgba(248, 113, 113, 0.6);
+        background: rgba(239, 68, 68, 0.14);
+      }
+      .badge {
+        display: inline-block;
+        min-width: 48px;
+        font-weight: 700;
+        margin-right: 8px;
+      }
+      .pass .badge { color: #38bdf8; }
+      .fail .badge { color: #f87171; }
+      .err {
+        margin-top: 6px;
+        color: #fca5a5;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Frostpaw Roll — Kiểm thử tầng mô phỏng</h1>
+    <div id="summary">Đang chạy...</div>
+    <ul id="results"></ul>
+
+    <script type="module">
+      import { SIM_TESTS } from './sim.test.mjs';
+
+      const summaryEl = document.getElementById('summary');
+      const resultsEl = document.getElementById('results');
+
+      let passed = 0;
+      const details = [];
+
+      for (const t of SIM_TESTS) {
+        const li = document.createElement('li');
+        try {
+          t.run();
+          passed++;
+          li.className = 'pass';
+          li.innerHTML = `<span class="badge">PASS</span><span>${t.name}</span>`;
+          details.push({ name: t.name, ok: true });
+        } catch (err) {
+          li.className = 'fail';
+          const msg = err?.message || String(err);
+          li.innerHTML = `<span class="badge">FAIL</span><span>${t.name}</span><div class="err">${msg}</div>`;
+          details.push({ name: t.name, ok: false, error: msg });
+          console.error('[SIM TEST FAIL]', t.name, err);
+        }
+        resultsEl.appendChild(li);
+      }
+
+      const total = SIM_TESTS.length;
+      const ok = passed === total;
+      summaryEl.textContent = ok
+        ? `Hoàn tất: ${passed}/${total} bài kiểm thử ĐẠT.`
+        : `Có lỗi: ${passed}/${total} bài kiểm thử đạt.`;
+
+      window.__SIM_TEST_RESULT__ = { passed, total, ok, details };
+    </script>
+  </body>
+</html>
